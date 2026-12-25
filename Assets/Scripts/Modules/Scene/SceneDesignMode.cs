@@ -19,6 +19,21 @@ namespace Emberline.SceneModule
         Quaternion savedCamRot;
         float savedFov;
         bool active;
+        const float DefaultCameraFov = 46f;
+        float viewZoom = 1f;
+        Vector2 viewPan;
+        bool viewPanning;
+        Vector2 viewPanLastMouse;
+        bool layoutOverlayCollapsed;
+
+        SceneLayoutItem selectedLayoutItem;
+        bool layoutDragging;
+        bool layoutMovedDuringDrag;
+        bool dirtyBeforeDrag;
+        Vector3 layoutDragOffset;
+        Vector3 layoutDragStartLocal;
+        float layoutDragStartYaw;
+        LineRenderer selectionOutline;
 
         float uiScale = 1f;
         float viewW = 1920f, viewH = 1080f;
@@ -68,9 +83,13 @@ namespace Emberline.SceneModule
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
             Time.timeScale = 1f;
-            cam.transform.position = new Vector3(0f, 34f, -33f);
-            cam.transform.rotation = Quaternion.LookRotation(new Vector3(0f, 1.8f, 2f) - cam.transform.position, Vector3.up);
-            cam.fieldOfView = 46f;
+            viewZoom = 1f;
+            viewPan = Vector2.zero;
+            viewPanning = false;
+            layoutOverlayCollapsed = false;
+            layoutDragging = false;
+            selectedLayoutItem = null;
+            ResetCameraView();
             SceneDesignTuning.EnsureLoaded();
             NormalizeHexColors();
             SceneDesignTuning.ApplyLive();
@@ -127,12 +146,337 @@ namespace Emberline.SceneModule
             return ColorUtility.TryParseHtmlString("#" + ColorUtility.ToHtmlStringRGB(c), out Color q) ? q : c;
         }
 
+        void ResetCameraView()
+        {
+            viewZoom = 1f;
+            viewPan = Vector2.zero;
+            ApplyCameraView();
+        }
+
+        void FitWholeMapView()
+        {
+            viewZoom = 1.8f;
+            // 左侧面板占 824 逻辑像素；把地图中心对准右侧可见区域中心，1.8x 距离可容纳整张 60m 地图。
+            float distance = new Vector3(0f, 34f - 1.8f, -33f - 2f).magnitude * viewZoom;
+            float visibleHeight = 2f * distance * Mathf.Tan(DefaultCameraFov * 0.5f * Mathf.Deg2Rad);
+            float visibleWidth = visibleHeight * (viewW / viewH);
+            viewPan = new Vector2(-412f / viewW * visibleWidth, 0f);
+            layoutOverlayCollapsed = true;
+            ApplyCameraView();
+        }
+
+        void ApplyCameraView()
+        {
+            if (cam == null) return;
+            Vector3 defaultLook = new Vector3(0f, 1.8f, 2f);
+            Vector3 look = defaultLook + new Vector3(viewPan.x, 0f, viewPan.y);
+            Vector3 baseOffset = new Vector3(0f, 34f, -33f) - defaultLook;
+            cam.transform.position = look + baseOffset * viewZoom;
+            cam.transform.rotation = Quaternion.LookRotation(look - cam.transform.position, Vector3.up);
+            cam.fieldOfView = DefaultCameraFov;
+        }
+
+        bool ScreenGroundPoint(Vector2 screenPos, out Vector3 ground)
+        {
+            ground = Vector3.zero;
+            if (cam == null) return false;
+            Ray ray = cam.ScreenPointToRay(new Vector3(screenPos.x, screenPos.y, 0f));
+            if (Mathf.Abs(ray.direction.y) < 0.0001f) return false;
+            float t = -ray.origin.y / ray.direction.y;
+            if (t <= 0f) return false;
+            ground = ray.origin + ray.direction * t;
+            ground.y = 0f;
+            return true;
+        }
+
+        Rect LayoutOverlayRect()
+        {
+            return new Rect(844f, viewH - 206f, 610f, 148f);
+        }
+
+        Rect LayoutCollapsedRect()
+        {
+            Rect r = LayoutOverlayRect();
+            return new Rect(r.x, r.y + r.height - 36f, 270f, 36f);
+        }
+
+        Rect ViewControlRect()
+        {
+            return new Rect(844f, 118f, 540f, 36f);
+        }
+
+        bool PointerOverDevUi(Vector2 screenPos)
+        {
+            float s = Mathf.Max(0.0001f, Mathf.Min(Screen.width / 1920f, Screen.height / 1080f));
+            float x = screenPos.x / s;
+            float y = (Screen.height - screenPos.y) / s;
+            float vh = Screen.height / s;
+            if (x <= 824f) return true;
+            if (layoutOverlayCollapsed)
+            {
+                if (x >= 844f && x <= 1114f && y >= vh - 94f && y <= vh - 58f) return true;
+            }
+            else if (x >= 844f && x <= 1454f && y >= vh - 206f && y <= vh - 58f) return true;
+            if (x >= 844f && x <= 1384f && y >= 118f && y <= 154f) return true;
+            return false;
+        }
+
         void Update()
         {
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
             if (selfTest) return;
-            if (Input.GetKeyDown(KeyCode.Escape)) Close();
+            if (confirmMapSwitch)
+            {
+                if (Input.GetKeyDown(KeyCode.Escape))
+                {
+                    confirmMapSwitch = false;
+                    status = "已取消切换地图";
+                }
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (layoutDragging) CancelLayoutDrag();
+                else Close();
+                return;
+            }
+            HandleCameraInput();
+            HandleLayoutPointer();
+            if (selectedLayoutItem != null && GUIUtility.keyboardControl == 0
+                && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))
+                && Input.GetKeyDown(KeyCode.D))
+                DuplicateSelectedLayout();
+        }
+
+        void LateUpdate()
+        {
+            if (active) UpdateSelectionOutline();
+        }
+
+        void HandleCameraInput()
+        {
+            if (cam == null) return;
+            Vector2 mouse = Input.mousePosition;
+            bool overUi = PointerOverDevUi(mouse);
+            if (!viewPanning && !overUi)
+            {
+                float scroll = Input.mouseScrollDelta.y;
+                if (Mathf.Abs(scroll) > 0.001f)
+                {
+                    float next = Mathf.Clamp(viewZoom * Mathf.Pow(0.86f, scroll), 0.50f, 1.80f);
+                    if (Mathf.Abs(next - viewZoom) > 0.0001f)
+                    {
+                        viewZoom = next;
+                        ApplyCameraView();
+                    }
+                }
+                if (Input.GetMouseButtonDown(1) || Input.GetMouseButtonDown(2))
+                {
+                    viewPanning = true;
+                    viewPanLastMouse = mouse;
+                }
+            }
+            if (viewPanning)
+            {
+                bool held = Input.GetMouseButton(1) || Input.GetMouseButton(2);
+                if (held)
+                {
+                    if (!overUi && ScreenGroundPoint(viewPanLastMouse, out Vector3 before) && ScreenGroundPoint(mouse, out Vector3 after))
+                    {
+                        viewPan += new Vector2(before.x - after.x, before.z - after.z);
+                        viewPan.x = Mathf.Clamp(viewPan.x, -32f, 32f);
+                        viewPan.y = Mathf.Clamp(viewPan.y, -32f, 32f);
+                        ApplyCameraView();
+                    }
+                    viewPanLastMouse = mouse;
+                }
+                else viewPanning = false;
+            }
+        }
+
+        void HandleLayoutPointer()
+        {
+            if (cam == null) return;
+            Vector2 mouse = Input.mousePosition;
+            if (layoutDragging)
+            {
+                if (Input.GetMouseButton(0)) UpdateLayoutDrag(mouse);
+                else FinishLayoutDrag();
+                return;
+            }
+            if (PointerOverDevUi(mouse)) return;
+            if (Input.GetMouseButtonDown(0))
+            {
+                if (TryPickLayoutItem(mouse, out SceneLayoutItem item, out Vector3 ground))
+                {
+                    selectedLayoutItem = item;
+                    StartLayoutDrag(item, ground);
+                }
+                else selectedLayoutItem = null;
+            }
+        }
+
+        bool TryPickLayoutItem(Vector2 screenPos, out SceneLayoutItem item, out Vector3 ground)
+        {
+            item = null;
+            ground = Vector3.zero;
+            if (cam == null) return false;
+            Ray ray = cam.ScreenPointToRay(new Vector3(screenPos.x, screenPos.y, 0f));
+            int mask = (1 << 0) | GameLayers.EnvironmentMask;
+            RaycastHit[] hits = Physics.RaycastAll(ray, 300f, mask, QueryTriggerInteraction.Collide);
+            float best = float.MaxValue;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (hits[i].collider == null) continue;
+                SceneLayoutItem candidate = hits[i].collider.GetComponentInParent<SceneLayoutItem>();
+                if (candidate == null || !candidate.editable) continue;
+                if (hits[i].distance < best)
+                {
+                    best = hits[i].distance;
+                    item = candidate;
+                }
+            }
+            if (item == null) return false;
+            return ScreenGroundPoint(screenPos, out ground);
+        }
+
+        void StartLayoutDrag(SceneLayoutItem item, Vector3 ground)
+        {
+            selectedLayoutItem = item;
+            layoutDragging = true;
+            layoutMovedDuringDrag = false;
+            dirtyBeforeDrag = dirty;
+            layoutDragStartLocal = item.transform.localPosition;
+            layoutDragStartYaw = item.transform.localEulerAngles.y;
+            Vector3 groundLocal = SceneMapSwitcher.MapRoot != null ? SceneMapSwitcher.MapRoot.InverseTransformPoint(ground) : ground;
+            layoutDragOffset = item.transform.localPosition - new Vector3(groundLocal.x, item.transform.localPosition.y, groundLocal.z);
+            status = "已选中「" + item.displayName + "」；左键拖动，Ctrl+D 复制";
+        }
+
+        void UpdateLayoutDrag(Vector2 mouse)
+        {
+            if (selectedLayoutItem == null) { layoutDragging = false; return; }
+            if (!ScreenGroundPoint(mouse, out Vector3 ground)) return;
+            Vector3 groundLocal = SceneMapSwitcher.MapRoot != null ? SceneMapSwitcher.MapRoot.InverseTransformPoint(ground) : ground;
+            Vector3 target = groundLocal + layoutDragOffset;
+            target.y = selectedLayoutItem.transform.localPosition.y;
+            target = SceneLayoutRuntime.ClampToPlayable(selectedLayoutItem, target);
+            if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift))
+            {
+                target.x = Mathf.Round(target.x * 4f) * 0.25f;
+                target.z = Mathf.Round(target.z * 4f) * 0.25f;
+                target = SceneLayoutRuntime.ClampToPlayable(selectedLayoutItem, target);
+            }
+            Vector3 current = selectedLayoutItem.transform.localPosition;
+            if ((target.x - current.x) * (target.x - current.x) + (target.z - current.z) * (target.z - current.z) < 0.0000001f) return;
+            SceneLayoutRuntime.SetLocalPosition(selectedLayoutItem, target, true);
+            layoutMovedDuringDrag = true;
+            dirty = true;
+            status = "移动中：「" + selectedLayoutItem.displayName + "」 X " + target.x.ToString("0.00", CultureInfo.InvariantCulture)
+                + " Z " + target.z.ToString("0.00", CultureInfo.InvariantCulture) + "（松开左键确认）";
+        }
+
+        void FinishLayoutDrag()
+        {
+            layoutDragging = false;
+            if (layoutMovedDuringDrag && selectedLayoutItem != null)
+            {
+                dirty = true;
+                status = "已移动「" + selectedLayoutItem.displayName + "」；记得保存";
+            }
+            layoutMovedDuringDrag = false;
+        }
+
+        void CancelLayoutDrag()
+        {
+            if (selectedLayoutItem != null)
+                SceneLayoutRuntime.SetLocalPose(selectedLayoutItem, layoutDragStartLocal, layoutDragStartYaw, true);
+            layoutDragging = false;
+            layoutMovedDuringDrag = false;
+            dirty = dirtyBeforeDrag;
+            status = "已取消本次移动";
+        }
+
+        void DuplicateSelectedLayout()
+        {
+            if (selectedLayoutItem == null) return;
+            SceneLayoutItem copy = SceneLayoutRuntime.DuplicateItem(selectedLayoutItem, new Vector3(1.8f, 0f, 1.8f));
+            if (copy == null)
+            {
+                status = "复制失败：请选择一个可编辑物品";
+                return;
+            }
+            selectedLayoutItem = copy;
+            dirty = true;
+            status = "已复制「" + copy.displayName + "」；拖动摆放后记得保存";
+        }
+
+        void DeleteSelectedCopy()
+        {
+            if (selectedLayoutItem == null || !selectedLayoutItem.isCopy) return;
+            string label = selectedLayoutItem.displayName;
+            if (SceneLayoutRuntime.RemoveCopy(selectedLayoutItem))
+            {
+                selectedLayoutItem = null;
+                dirty = true;
+                status = "已删除「" + label + "」；记得保存";
+            }
+        }
+
+        void RestoreSelectedLayoutDefault()
+        {
+            if (selectedLayoutItem == null || selectedLayoutItem.isCopy) return;
+            string label = selectedLayoutItem.displayName;
+            SceneLayoutRuntime.RestoreBuiltIn(selectedLayoutItem);
+            dirty = true;
+            status = "已还原「" + label + "」位置；记得保存";
+        }
+
+        void ClearLayoutInteraction()
+        {
+            layoutDragging = false;
+            layoutMovedDuringDrag = false;
+            viewPanning = false;
+            selectedLayoutItem = null;
+            if (selectionOutline != null) selectionOutline.enabled = false;
+        }
+
+        void UpdateSelectionOutline()
+        {
+            if (selectedLayoutItem == null || !selectedLayoutItem.gameObject.activeInHierarchy)
+            {
+                if (selectionOutline != null) selectionOutline.enabled = false;
+                return;
+            }
+            EnsureSelectionOutline();
+            Vector2 c = selectedLayoutItem.footprintCenter;
+            Vector2 h = selectedLayoutItem.footprintHalf;
+            selectionOutline.SetPosition(0, selectedLayoutItem.transform.TransformPoint(new Vector3(c.x - h.x, 0.045f, c.y - h.y)));
+            selectionOutline.SetPosition(1, selectedLayoutItem.transform.TransformPoint(new Vector3(c.x + h.x, 0.045f, c.y - h.y)));
+            selectionOutline.SetPosition(2, selectedLayoutItem.transform.TransformPoint(new Vector3(c.x + h.x, 0.045f, c.y + h.y)));
+            selectionOutline.SetPosition(3, selectedLayoutItem.transform.TransformPoint(new Vector3(c.x - h.x, 0.045f, c.y + h.y)));
+            selectionOutline.enabled = true;
+        }
+
+        void EnsureSelectionOutline()
+        {
+            if (selectionOutline != null) return;
+            GameObject go = new GameObject("SceneLayoutSelection");
+            go.transform.SetParent(transform, false);
+            selectionOutline = go.AddComponent<LineRenderer>();
+            selectionOutline.useWorldSpace = true;
+            selectionOutline.loop = true;
+            selectionOutline.positionCount = 4;
+            selectionOutline.startWidth = 0.085f;
+            selectionOutline.endWidth = 0.085f;
+            selectionOutline.startColor = UiKit.Accent;
+            selectionOutline.endColor = UiKit.Accent;
+            selectionOutline.sharedMaterial = Art.SharedUnlit("fx_scene_layout_selection", Color.white, null, 1.3f, true);
+            selectionOutline.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            selectionOutline.receiveShadows = false;
+            selectionOutline.alignment = LineAlignment.View;
+            selectionOutline.sortingOrder = 100;
         }
 
         void Close()
@@ -289,7 +633,12 @@ namespace Emberline.SceneModule
         {
             if (saveFirst && !SceneDesignTuning.Save())
             {
-                status = "当前地图保存失败，未切换";
+                status = "当前地图调参保存失败，未切换";
+                return;
+            }
+            if (saveFirst && !SceneLayoutRuntime.SaveCurrent())
+            {
+                status = "当前地图布局保存失败，未切换";
                 return;
             }
             SceneMapId target = pendingMapSwitch;
@@ -303,6 +652,7 @@ namespace Emberline.SceneModule
             editKey = null;
             editText = "";
             GUI.FocusControl(null);
+            ClearLayoutInteraction();
             if (!SceneMapSwitcher.Switch(gm, map))
             {
                 status = "切换地图失败，请看 player.log";
@@ -312,7 +662,7 @@ namespace Emberline.SceneModule
             SceneDesignTuning.ApplyLive();
             FillHexDrafts();
             dirty = false;
-            status = "已切换到「" + SceneMapCatalog.DisplayName(map) + "」，载入 " + SceneMapCatalog.TuningFileName(map);
+            status = "已切换到「" + SceneMapCatalog.DisplayName(map) + "」，载入该图调参与布局";
         }
 
         void DrawUi()
@@ -350,27 +700,33 @@ namespace Emberline.SceneModule
             if (activeTab == 0) DrawAtmosphereTab(d);
             else DrawLightingTab(d);
 
-            UiKit.Label(new Rect(92f, 746f, 704f, 24f), "实时预览：修改会立刻作用于当前场景（不重建地图，不改布局/碰撞/刷怪/武器）。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-            string tuningFile = SceneMapCatalog.TuningFileName(SceneMapSwitcher.Current);
-            UiKit.Label(new Rect(92f, 774f, 704f, 24f), "保存后写 Build/Windows/Tuning 与工程根 Tuning（当前地图文件名：" + tuningFile + "）。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(92f, 804f, 704f, 24f), "颜色输入 #RRGGBB；亮度/距离可拖滑块或直接输入数字；「重新载入」丢弃未保存修改。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(92f, 746f, 704f, 24f), "调参实时生效，不改布局；拖动/复制物品会同步 collider 与 FlowField（不重建整张图）。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(92f, 774f, 704f, 24f), "保存：当前图调参 + 布局双写 Build/Windows/Tuning 与工程根 Tuning。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(92f, 804f, 704f, 24f), "颜色 #RRGGBB 合法即生效；数字框回车/失焦提交；重新载入丢弃未保存修改（含布局）。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
 
             if (GUI.Button(new Rect(92f, 856f, 202f, 40f), "保存并应用", primaryStyle))
             {
-                if (SceneDesignTuning.Save()) { dirty = false; status = "已保存：" + SceneDesignTuning.LoadedFrom; }
-                else status = "保存失败，请看 player.log";
+                if (!SceneDesignTuning.Save()) status = "调参保存失败，请看 player.log";
+                else if (!SceneLayoutRuntime.SaveCurrent()) status = "布局保存失败，请看 player.log";
+                else { dirty = false; status = "已保存当前图调参与布局"; }
             }
             if (GUI.Button(new Rect(304f, 856f, 160f, 40f), "重新载入", secondaryStyle))
             {
-                SceneDesignTuning.Reload(); NormalizeHexColors(); SceneDesignTuning.ApplyLive(); FillHexDrafts(); editKey = null; editText = "";
-                dirty = false;
-                status = "已重新载入 " + SceneMapCatalog.TuningFileName(SceneMapSwitcher.Current);
+                if (ReloadCurrentMapFromDisk())
+                {
+                    dirty = false;
+                    status = "已重新载入当前图调参与布局";
+                }
+                else status = "重新载入失败，请看 player.log";
             }
             if (GUI.Button(new Rect(474f, 856f, 160f, 40f), "重置默认", secondaryStyle))
             {
-                SceneDesignTuning.ResetDefaults(); NormalizeHexColors(); SceneDesignTuning.ApplyLive(); FillHexDrafts(); editKey = null; editText = "";
-                dirty = true;
-                status = "已重置为默认值（未保存）";
+                if (ResetCurrentMapDefaults())
+                {
+                    dirty = true;
+                    status = "已重置为默认调参与默认布局（未保存）";
+                }
+                else status = "重置失败，请看 player.log";
             }
             if (GUI.Button(new Rect(644f, 856f, 152f, 40f), "返回主菜单  ESC", secondaryStyle)) Close();
 
@@ -380,8 +736,105 @@ namespace Emberline.SceneModule
             // 右侧预览角标
             UiKit.Solid(new Rect(viewW - 360f, viewH - 68f, 290f, 36f), new Color(0.02f, 0.04f, 0.045f, 0.82f));
             UiKit.Label(new Rect(viewW - 350f, viewH - 62f, 280f, 24f), "SCENE PREVIEW  ·  实时街区视角", 14, UiKit.Muted, TextAnchor.MiddleRight, false, false);
+            DrawViewControls();
+            DrawLayoutOverlay();
             GUI.enabled = oldEnabled;
             if (confirmMapSwitch) DrawMapSwitchModal();
+        }
+
+        void DrawViewControls()
+        {
+            Rect r = ViewControlRect();
+            UiKit.Solid(r, new Color(0.02f, 0.04f, 0.045f, 0.86f));
+            UiKit.Label(new Rect(r.x + 14f, r.y + 5f, r.width - 200f, 26f), "视角：滚轮缩放 · 右键/中键拖动平移", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            if (GUI.Button(new Rect(r.x + r.width - 174f, r.y + 3f, 102f, 30f), "全景地图", mapStyle)) FitWholeMapView();
+            if (GUI.Button(new Rect(r.x + r.width - 66f, r.y + 3f, 62f, 30f), "复位", mapStyle)) ResetCameraView();
+        }
+
+        void DrawLayoutOverlay()
+        {
+            Rect r = LayoutOverlayRect();
+            if (layoutOverlayCollapsed)
+            {
+                Rect bar = LayoutCollapsedRect();
+                UiKit.Solid(bar, new Color(0.02f, 0.035f, 0.04f, 0.94f));
+                UiKit.PanelOutlined(bar, new Color(0.035f, 0.06f, 0.062f, 0.96f), UiKit.Alpha(UiKit.Line, 0.8f), 10, 1.2f);
+                UiKit.Label(new Rect(bar.x + 12f, bar.y + 5f, 150f, 24f), "布局工具已收起", 15, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
+                if (GUI.Button(new Rect(bar.x + bar.width - 78f, bar.y + 4f, 70f, 28f), "展开", mapStyle)) layoutOverlayCollapsed = false;
+                return;
+            }
+            UiKit.Solid(r, new Color(0.02f, 0.035f, 0.04f, 0.92f));
+            UiKit.PanelOutlined(r, new Color(0.035f, 0.06f, 0.062f, 0.94f), UiKit.Alpha(UiKit.Line, 0.8f), 12, 1.2f);
+            UiKit.Label(new Rect(r.x + 16f, r.y + 10f, 200f, 24f), "布局 / LAYOUT", 17, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(r.x + 150f, r.y + 12f, r.width - 236f, 22f),
+                "物品 " + SceneLayoutRuntime.ItemCount + " · 副本 " + SceneLayoutRuntime.CopyCount + " · 左键拖动 · Ctrl+D 复制",
+                14, UiKit.Muted, TextAnchor.MiddleRight, false, false);
+            if (GUI.Button(new Rect(r.x + r.width - 78f, r.y + 6f, 70f, 28f), "收起", mapStyle)) layoutOverlayCollapsed = true;
+            if (selectedLayoutItem != null)
+            {
+                Vector3 p = selectedLayoutItem.transform.localPosition;
+                UiKit.Label(new Rect(r.x + 16f, r.y + 36f, r.width - 32f, 26f),
+                    "已选：" + selectedLayoutItem.displayName + "  [" + selectedLayoutItem.id + "]   X " + p.x.ToString("0.00", CultureInfo.InvariantCulture)
+                    + "  Z " + p.z.ToString("0.00", CultureInfo.InvariantCulture),
+                    16, UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
+                if (GUI.Button(new Rect(r.x + 16f, r.y + 72f, 150f, 38f), "复制选中", primaryStyle)) DuplicateSelectedLayout();
+                if (selectedLayoutItem.isCopy)
+                {
+                    if (GUI.Button(new Rect(r.x + 178f, r.y + 72f, 132f, 38f), "删除副本", secondaryStyle)) DeleteSelectedCopy();
+                }
+                else
+                {
+                    if (GUI.Button(new Rect(r.x + 178f, r.y + 72f, 132f, 38f), "还原位置", secondaryStyle)) RestoreSelectedLayoutDefault();
+                }
+                if (GUI.Button(new Rect(r.x + 322f, r.y + 72f, 110f, 38f), "取消选择", secondaryStyle))
+                {
+                    selectedLayoutItem = null;
+                    if (selectionOutline != null) selectionOutline.enabled = false;
+                }
+                UiKit.Label(new Rect(r.x + 16f, r.y + 118f, r.width - 32f, 24f),
+                    "按住 Shift 拖动吸附 0.25m；松手即重建碰撞/寻路；保存写入当前图 scene_layout 文件。",
+                    14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            }
+            else
+            {
+                UiKit.Label(new Rect(r.x + 16f, r.y + 42f, r.width - 32f, 28f),
+                    "在右侧预览点击选中物件，按住左键拖动；Ctrl+D 或按钮复制。", 16, UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
+                UiKit.Label(new Rect(r.x + 16f, r.y + 78f, r.width - 32f, 24f),
+                    "可编辑：车 / 箱 / 路障 / 病床 / 货架 / 冷柜 / 灯牌等；地面、墙与固定建筑不移动。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+                UiKit.Label(new Rect(r.x + 16f, r.y + 112f, r.width - 32f, 24f),
+                    "按住 Shift 拖动吸附 0.25m；保存写入 Tuning/scene_layout*.json。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            }
+        }
+
+        bool ReloadCurrentMapFromDisk()
+        {
+            ClearLayoutInteraction();
+            editKey = null;
+            editText = "";
+            GUI.FocusControl(null);
+            SceneMapId map = SceneMapSwitcher.Current;
+            SceneDesignTuning.Reload(map);
+            if (!SceneMapSwitcher.Rebuild(gm, map, false, null)) return false;
+            NormalizeHexColors();
+            SceneDesignTuning.ApplyLive();
+            FillHexDrafts();
+            return true;
+        }
+
+        bool ResetCurrentMapDefaults()
+        {
+            ClearLayoutInteraction();
+            editKey = null;
+            editText = "";
+            GUI.FocusControl(null);
+            SceneMapId map = SceneMapSwitcher.Current;
+            SceneDesignTuning.ResetDefaults();
+            SceneLayoutData emptyLayout = new SceneLayoutData { version = 1, map = SceneMapCatalog.MapId(map) };
+            if (!SceneMapSwitcher.Rebuild(gm, map, false, emptyLayout)) return false;
+            NormalizeHexColors();
+            SceneDesignTuning.ApplyLive();
+            FillHexDrafts();
+            return true;
         }
 
         void DrawMapSwitchModal()
@@ -394,23 +847,25 @@ namespace Emberline.SceneModule
             UiKit.Label(new Rect(panel.x + 32f, panel.y + 94f, panel.width - 64f, 32f),
                 "当前「" + SceneMapCatalog.DisplayName(current) + "」有未保存的修改。", 20, UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
             UiKit.Label(new Rect(panel.x + 32f, panel.y + 138f, panel.width - 64f, 32f),
-                "切换后将载入「" + SceneMapCatalog.DisplayName(pendingMapSwitch) + "」的专属参数：", 18, UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
+                "切换后将载入「" + SceneMapCatalog.DisplayName(pendingMapSwitch) + "」的专属调参与布局：", 18, UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
             UiKit.Label(new Rect(panel.x + 32f, panel.y + 176f, panel.width - 64f, 30f),
                 "Tuning/" + SceneMapCatalog.TuningFileName(pendingMapSwitch), 16, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(panel.x + 32f, panel.y + 220f, panel.width - 64f, 28f),
-                "选择「保存并切换」会先保存当前地图；「放弃并切换」不写磁盘。", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(panel.x + 32f, panel.y + 202f, panel.width - 64f, 30f),
+                "Tuning/" + SceneLayoutTuning.FileName(pendingMapSwitch), 16, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(panel.x + 32f, panel.y + 244f, panel.width - 64f, 28f),
+                "选择「保存并切换」会先保存当前图调参+布局；「放弃并切换」不写磁盘。", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
 
-            if (GUI.Button(new Rect(panel.x + 32f, panel.y + 286f, 190f, 48f), "保存并切换", primaryStyle))
+            if (GUI.Button(new Rect(panel.x + 32f, panel.y + 304f, 190f, 48f), "保存并切换", primaryStyle))
             {
                 ConfirmMapSwitch(true);
                 return;
             }
-            if (GUI.Button(new Rect(panel.x + 238f, panel.y + 286f, 190f, 48f), "放弃并切换", secondaryStyle))
+            if (GUI.Button(new Rect(panel.x + 238f, panel.y + 304f, 190f, 48f), "放弃并切换", secondaryStyle))
             {
                 ConfirmMapSwitch(false);
                 return;
             }
-            if (GUI.Button(new Rect(panel.x + 444f, panel.y + 286f, 170f, 48f), "取消", secondaryStyle))
+            if (GUI.Button(new Rect(panel.x + 444f, panel.y + 304f, 170f, 48f), "取消", secondaryStyle))
             {
                 confirmMapSwitch = false;
                 status = "已取消切换地图";
@@ -558,6 +1013,7 @@ namespace Emberline.SceneModule
                 + " neonPink=" + HexOf(d.neonPinkColor) + " neonCyan=" + HexOf(d.neonCyanColor) + " neonAmber=" + HexOf(d.neonAmberColor) + " neonB=" + d.neonBrightness.ToString("0.###", CultureInfo.InvariantCulture)
                 + " bindings=" + SceneLightingPalette.LitCount + "/" + SceneLightingPalette.UnlitCount + "/" + SceneLightingPalette.LightCount
                 + " map=" + SceneMapCatalog.MapId(SceneMapSwitcher.Current)
+                + " layoutItems=" + SceneLayoutRuntime.ItemCount
                 + " loaded=" + SceneDesignTuning.LoadedFrom);
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_design_01.png"));
             yield return new WaitForEndOfFrame();
@@ -603,6 +1059,165 @@ namespace Emberline.SceneModule
             bool restoredLight = SceneLightingPalette.TryGetFirstLight(previewChannel, out Color lightColorRestored, out float lightIntensityRestored, out float flickerRestored)
                 && NearColor(lightColorBefore, lightColorRestored) && Mathf.Abs(flickerRestored - flickerBefore) < 0.0001f;
             Debug.Log("[SceneDesignSelftest] restore lit=" + restoredLit + " light=" + restoredLight + " persisted=False");
+
+            // 布局编辑自测：复制、移动、JSON 内存往返、复制灯光重绑、默认还原与删除；不写盘。
+            SceneMapId layoutMap = SceneMapSwitcher.Current;
+            string copySource = layoutMap == SceneMapId.Hospital ? "ER_Gurney_D"
+                : layoutMap == SceneMapId.Store ? "PromoPallet" : "ShippingContainer";
+            Vector3 copyOffset = layoutMap == SceneMapId.Hospital ? new Vector3(-4f, 0f, 4f)
+                : layoutMap == SceneMapId.Store ? new Vector3(4f, 0f, -5f) : new Vector3(5f, 0f, -10f);
+            SceneLayoutItem layoutSource = SceneLayoutRuntime.FindBuiltIn(copySource);
+            int copiesBefore = SceneLayoutRuntime.CopyCount;
+            SceneLayoutItem layoutCopy = SceneLayoutRuntime.DuplicateItem(layoutSource, copyOffset);
+            bool layoutCopied = layoutCopy != null && layoutCopy.isCopy && SceneLayoutRuntime.CopyCount == copiesBefore + 1;
+            bool cloneVisible = false;
+            if (layoutCopy != null)
+            {
+                MeshRenderer[] clonedRenderers = layoutCopy.GetComponentsInChildren<MeshRenderer>(true);
+                for (int i = 0; i < clonedRenderers.Length; i++)
+                    if (clonedRenderers[i].enabled) { cloneVisible = true; break; }
+            }
+            Vector3 movedTarget = layoutCopy != null
+                ? SceneLayoutRuntime.ClampToPlayable(layoutCopy, layoutCopy.transform.localPosition + new Vector3(1.5f, 0f, 1.5f)) : Vector3.zero;
+            if (layoutCopy != null) SceneLayoutRuntime.SetLocalPosition(layoutCopy, movedTarget, true);
+            bool layoutMoved = layoutCopy != null && (layoutCopy.transform.localPosition - movedTarget).sqrMagnitude < 0.000001f;
+            SceneLayoutData layoutSnapshot = SceneLayoutRuntime.Snapshot();
+            string layoutJson = JsonUtility.ToJson(layoutSnapshot);
+            SceneLayoutData layoutReload = JsonUtility.FromJson<SceneLayoutData>(layoutJson);
+            layoutReload.EnsureLists();
+            bool roundTripCopy = false;
+            if (layoutCopy != null)
+            {
+                for (int i = 0; i < layoutReload.copies.Count; i++)
+                {
+                    SceneLayoutCopy c = layoutReload.copies[i];
+                    if (c.id != layoutCopy.id || c.source != copySource || Mathf.Abs(c.x - movedTarget.x) > 0.001f) continue;
+                    roundTripCopy = true;
+                    break;
+                }
+            }
+            bool layoutRoundTrip = roundTripCopy && layoutReload.copies.Count == layoutSnapshot.copies.Count
+                && layoutReload.overrides.Count == layoutSnapshot.overrides.Count;
+
+            string lightCopySource = layoutMap == SceneMapId.Hospital ? "HospitalLight0"
+                : layoutMap == SceneMapId.Store ? "StoreLight0" : "StreetLamp0";
+            SceneLayoutItem lightSource = SceneLayoutRuntime.FindBuiltIn(lightCopySource);
+            int lightBindingsBefore = SceneLightingPalette.LightCount;
+            SceneLayoutItem lightCopy = SceneLayoutRuntime.DuplicateItem(lightSource, new Vector3(-2.5f, 0f, 2.5f));
+            bool lightCloneBound = lightCopy != null && SceneLightingPalette.LightCount == lightBindingsBefore + 1;
+            if (lightCopy != null) SceneLayoutRuntime.RemoveCopy(lightCopy);
+            bool lightCloneRemoved = SceneLightingPalette.LightCount == lightBindingsBefore;
+
+            Vector3 sourceStart = layoutSource != null ? layoutSource.transform.localPosition : Vector3.zero;
+            float sourceStartYaw = layoutSource != null ? layoutSource.transform.localEulerAngles.y : 0f;
+            Vector3 sourceTarget = SceneLayoutRuntime.ClampToPlayable(layoutSource, sourceStart + new Vector3(0f, 0f, -3f));
+            if (layoutSource != null) SceneLayoutRuntime.SetLocalPosition(layoutSource, sourceTarget, true);
+            bool sourceMoved = layoutSource != null && (layoutSource.transform.localPosition - sourceTarget).sqrMagnitude < 0.000001f;
+            bool sourceRestored = false;
+
+            float zoomBefore = viewZoom;
+            Vector3 cameraBefore = cam.transform.position;
+            viewZoom = 1.35f;
+            viewPan = new Vector2(2f, -1f);
+            ApplyCameraView();
+            bool cameraChanged = (cam.transform.position - cameraBefore).sqrMagnitude > 0.1f;
+            ResetCameraView();
+            bool cameraReset = Mathf.Abs(viewZoom - 1f) < 0.0001f && viewPan.sqrMagnitude < 0.0001f
+                && (cam.transform.position - cameraBefore).sqrMagnitude < 0.0001f;
+            viewZoom = zoomBefore;
+            ApplyCameraView();
+
+            // 用真实相机射线验证点选（障碍物 collider + 非障碍 trigger）和屏幕拖动到地面坐标的映射。
+            string pickSourceId = layoutMap == SceneMapId.Hospital ? "ER_Gurney_D"
+                : layoutMap == SceneMapId.Store ? "PromoPallet" : "ShippingContainer";
+            SceneLayoutItem pickItem = SceneLayoutRuntime.FindBuiltIn(pickSourceId);
+            bool pickObstacle = false;
+            Vector3 pickedGround = Vector3.zero;
+            if (pickItem != null)
+            {
+                Collider pickCollider = pickItem.GetComponent<Collider>();
+                if (pickCollider != null)
+                {
+                    Vector3 screenPoint = cam.WorldToScreenPoint(pickCollider.bounds.center);
+                    if (screenPoint.z > 0f)
+                        pickObstacle = TryPickLayoutItem(new Vector2(screenPoint.x, screenPoint.y), out SceneLayoutItem pickedItem, out pickedGround)
+                            && pickedItem == pickItem;
+                }
+            }
+            string pickLightId = layoutMap == SceneMapId.Hospital ? "HospitalLight1"
+                : layoutMap == SceneMapId.Store ? "StoreLight1" : "StreetLamp0";
+            SceneLayoutItem pickLight = SceneLayoutRuntime.FindBuiltIn(pickLightId);
+            bool pickLightOk = false;
+            if (pickLight != null)
+            {
+                Collider lightCollider = pickLight.GetComponent<Collider>();
+                if (lightCollider != null)
+                {
+                    Vector3 screenPoint = cam.WorldToScreenPoint(lightCollider.bounds.center);
+                    if (screenPoint.z > 0f)
+                        pickLightOk = TryPickLayoutItem(new Vector2(screenPoint.x, screenPoint.y), out SceneLayoutItem pickedLight, out Vector3 _)
+                            && pickedLight == pickLight;
+                }
+            }
+            bool dragMapping = false;
+            bool dragDirty = false;
+            Vector3 dragDeltaDebug = Vector3.zero;
+            if (pickObstacle && pickItem != null)
+            {
+                Vector3 dragStartLocal = pickItem.transform.localPosition;
+                StartLayoutDrag(pickItem, pickedGround);
+                Vector3 targetGround = pickedGround + new Vector3(1.25f, 0f, 0f);
+                Vector3 targetScreen = cam.WorldToScreenPoint(targetGround);
+                UpdateLayoutDrag(new Vector2(targetScreen.x, targetScreen.y));
+                Vector3 dragDelta = pickItem.transform.localPosition - dragStartLocal;
+                dragDeltaDebug = dragDelta;
+                dragMapping = Mathf.Abs(dragDelta.x - 1.25f) < 0.08f && Mathf.Abs(dragDelta.z) < 0.08f;
+                FinishLayoutDrag();
+                dragDirty = dirty;
+                SceneLayoutRuntime.SetLocalPose(pickItem, dragStartLocal, pickItem.transform.localEulerAngles.y, true);
+                selectedLayoutItem = null;
+                dirty = false;
+            }
+            Debug.Log("[SceneDesignSelftest] layoutHit obstacle=" + pickObstacle + " lightTrigger=" + pickLightOk
+                + " dragMapping=" + dragMapping + " dragDirty=" + dragDirty + " dragDelta=" + dragDeltaDebug);
+
+            selectedLayoutItem = layoutCopy;
+            dirty = true;
+            status = "自测：原物件已移动 + 副本选中（仅内存，未写入 JSON）";
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_design_05_layout_edit.png"));
+            yield return new WaitForEndOfFrame();
+
+            bool layoutDeleted = false;
+            if (layoutCopy != null)
+            {
+                SceneLayoutRuntime.RemoveCopy(layoutCopy);
+                layoutDeleted = SceneLayoutRuntime.CopyCount == copiesBefore;
+                selectedLayoutItem = null;
+            }
+            if (layoutSource != null)
+            {
+                SceneLayoutRuntime.RestoreBuiltIn(layoutSource);
+                sourceRestored = (layoutSource.transform.localPosition - layoutSource.defaultLocalPosition).sqrMagnitude < 0.000001f;
+                // 若用户磁盘布局已移动该内置物品，自测结束要恢复其保存位置而不是代码默认位置。
+                SceneLayoutRuntime.SetLocalPose(layoutSource, sourceStart, sourceStartYaw, true);
+            }
+            dirty = false;
+            status = "自测完成：已恢复原值，未写入 JSON";
+            Debug.Log("[SceneDesignSelftest] layout copied=" + (layoutCopied && cloneVisible) + " moved=" + layoutMoved + " roundTrip=" + layoutRoundTrip
+                + " sourceMoved=" + sourceMoved + " sourceRestored=" + sourceRestored + " deleted=" + layoutDeleted
+                + " lightClone=" + (lightCloneBound && lightCloneRemoved) + " items=" + SceneLayoutRuntime.ItemCount + " copies=" + SceneLayoutRuntime.CopyCount);
+            FitWholeMapView();
+            bool wholeMapFit = Mathf.Abs(viewZoom - 1.8f) < 0.001f && viewPan.x < -10f;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_design_06_whole_map.png"));
+            yield return new WaitForEndOfFrame();
+            layoutOverlayCollapsed = false;
+            ResetCameraView();
+            Debug.Log("[SceneDesignSelftest] camera zoomPanned=" + cameraChanged + " reset=" + cameraReset
+                + " wholeMap=" + wholeMapFit + " zoom=" + viewZoom.ToString("0.##", CultureInfo.InvariantCulture));
 
             SceneMapId originalMap = SceneMapSwitcher.Current;
             bool hospitalSwitched = SceneMapSwitcher.Switch(gm, SceneMapId.Hospital);

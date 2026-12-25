@@ -24,12 +24,15 @@ namespace Emberline.SceneModule
         public Vector3 FireBarrelPosition { get; private set; }
         public Transform DynamicRoot { get; private set; }
 
-        public void Build(Transform environmentRoot, FlowField flowField, SceneMapId map = SceneMapId.Street)
+        public void Build(Transform environmentRoot, FlowField flowField, SceneMapId map = SceneMapId.Street,
+            SceneLayoutData layoutOverride = null)
         {
             MapId = map;
             MapRoot = Art.Empty("MapRoot", environmentRoot).transform;
             envRoot = MapRoot;
             nav = flowField;
+            SceneLayoutData layoutData = layoutOverride != null ? layoutOverride : SceneLayoutTuning.Load(map);
+            SceneLayoutRuntime.Begin(MapRoot, nav, map, layoutData);
             rng = new System.Random(map == SceneMapId.Hospital ? 20261221 : map == SceneMapId.Store ? 20261222 : 20261214);
             SpawnPoints.Clear();
             FireBarrelPosition = Vector3.zero;
@@ -54,6 +57,7 @@ namespace Emberline.SceneModule
             if (map == SceneMapId.Hospital) BuildHospitalMap();
             else if (map == SceneMapId.Store) BuildStoreMap();
             else BuildStreetMap();
+            SceneLayoutRuntime.ApplyLayout(nav);
             CreateSpawnPoints();
         }
 
@@ -262,7 +266,7 @@ namespace Emberline.SceneModule
         // ---------------------------------------------------------------------
         // 掩体与障碍
         // ---------------------------------------------------------------------
-        Transform ObstacleRoot(string name, Vector3 center, float yaw, Vector2 half, float height)
+        Transform ObstacleRoot(string name, Vector3 center, float yaw, Vector2 half, float height, bool editable = true)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(envRoot, false);
@@ -273,6 +277,7 @@ namespace Emberline.SceneModule
             bc.size = new Vector3(half.x * 2f, height, half.y * 2f);
             bc.center = new Vector3(0f, height * 0.5f, 0f);
             nav.AddObstacleBox(center, half, yaw);
+            SceneLayoutRuntime.RegisterObstacle(go.transform, name, half, height, editable);
             return go.transform;
         }
 
@@ -480,7 +485,7 @@ namespace Emberline.SceneModule
             {
                 Vector3 pos = i == 0 ? firePos : otherPos;
                 bool burning = i == 0;
-                Transform root = ObstacleRoot(burning ? "FireBarrel" : "OilBarrel", pos, i * 35f, new Vector2(0.44f, 0.44f), 1.05f);
+                Transform root = ObstacleRoot(burning ? "FireBarrel" : "OilBarrel", pos, i * 35f, new Vector2(0.44f, 0.44f), 1.05f, !burning);
                 Art.Prim(PrimitiveType.Cylinder, "Body", root, new Vector3(0f, 0.5f, 0f), new Vector3(0.8f, 0.5f, 0.8f), burning ? soot : barrelMat);
                 Art.Prim(PrimitiveType.Cylinder, "Rim", root, new Vector3(0f, 0.98f, 0f), new Vector3(0.9f, 0.04f, 0.9f), rust);
                 Art.Prim(PrimitiveType.Cylinder, "BandA", root, new Vector3(0f, 0.25f, 0f), new Vector3(0.84f, 0.035f, 0.84f), rust);
@@ -583,14 +588,16 @@ namespace Emberline.SceneModule
             for (int i = 0; i < spots.Length; i++)
             {
                 Vector3 p = new Vector3(spots[i].x, 0f, spots[i].y);
+                Transform stackRoot = Art.Empty("TireStack" + i, envRoot, p).transform;
                 int count = i % 2 == 0 ? 3 : 2;
                 for (int k = 0; k < count; k++)
                 {
-                    Art.Prim(PrimitiveType.Cylinder, "Tire", decalRoot, p + Vector3.up * (0.16f + k * 0.3f), new Vector3(0.82f, 0.14f, 0.82f), rubber,
+                    Art.Prim(PrimitiveType.Cylinder, "Tire", stackRoot, Vector3.up * (0.16f + k * 0.3f), new Vector3(0.82f, 0.14f, 0.82f), rubber,
                         new Vector3(Rand(-4f, 4f), Rand(0f, 180f), Rand(-4f, 4f)));
                     if (k == 0)
-                        Art.Prim(PrimitiveType.Cylinder, "TireHole", decalRoot, p + Vector3.up * 0.31f, new Vector3(0.44f, 0.005f, 0.44f), darkMetal);
+                        Art.Prim(PrimitiveType.Cylinder, "TireHole", stackRoot, Vector3.up * 0.31f, new Vector3(0.44f, 0.005f, 0.44f), darkMetal);
                 }
+                SceneLayoutRuntime.RegisterVisual(stackRoot, stackRoot.name);
             }
         }
 
@@ -603,12 +610,14 @@ namespace Emberline.SceneModule
             for (int i = 0; i < spots.Length; i++)
             {
                 Vector3 p = new Vector3(spots[i].x, 0f, spots[i].y);
-                Art.Prim(PrimitiveType.Cube, "ConeBase", decalRoot, p + Vector3.up * 0.03f, new Vector3(0.5f, 0.06f, 0.5f), rubber, new Vector3(0f, Rand(0f, 360f), 0f));
-                Art.Prim(PrimitiveType.Cylinder, "ConeA", decalRoot, p + Vector3.up * 0.28f, new Vector3(0.34f, 0.25f, 0.34f), orange);
-                Art.Prim(PrimitiveType.Cylinder, "ConeB", decalRoot, p + Vector3.up * 0.56f, new Vector3(0.24f, 0.06f, 0.24f), white);
-                Art.Prim(PrimitiveType.Cylinder, "ConeC", decalRoot, p + Vector3.up * 0.71f, new Vector3(0.18f, 0.14f, 0.18f), orange);
+                Transform coneRoot = Art.Empty("Cone" + i, envRoot, p).transform;
+                Art.Prim(PrimitiveType.Cube, "ConeBase", coneRoot, Vector3.up * 0.03f, new Vector3(0.5f, 0.06f, 0.5f), rubber, new Vector3(0f, Rand(0f, 360f), 0f));
+                Art.Prim(PrimitiveType.Cylinder, "ConeA", coneRoot, Vector3.up * 0.28f, new Vector3(0.34f, 0.25f, 0.34f), orange);
+                Art.Prim(PrimitiveType.Cylinder, "ConeB", coneRoot, Vector3.up * 0.56f, new Vector3(0.24f, 0.06f, 0.24f), white);
+                Art.Prim(PrimitiveType.Cylinder, "ConeC", coneRoot, Vector3.up * 0.71f, new Vector3(0.18f, 0.14f, 0.18f), orange);
                 if (i == 3 || i == 7)
-                    Art.Prim(PrimitiveType.Cylinder, "ConeDown", decalRoot, p + new Vector3(0.25f, 0.14f, 0.1f), new Vector3(0.3f, 0.2f, 0.3f), orange, new Vector3(0f, 30f, 78f));
+                    Art.Prim(PrimitiveType.Cylinder, "ConeDown", coneRoot, new Vector3(0.25f, 0.14f, 0.1f), new Vector3(0.3f, 0.2f, 0.3f), orange, new Vector3(0f, 30f, 78f));
+                SceneLayoutRuntime.RegisterVisual(coneRoot, coneRoot.name);
             }
         }
 
@@ -652,9 +661,13 @@ namespace Emberline.SceneModule
                 Light lampLight = AddPointLight(root, new Vector3(0f, 3.82f, 1.38f), lightColor, intensity, 13.5f, false, flicker,
                     flicker > 0.3f ? 0.15f : 0.07f, flicker > 0.3f ? 1.3f : 2.0f);
                 SceneLightingPalette.PointLight(lampLight, cool ? SceneLightColor.LampCool : SceneLightColor.LampWarm);
-                // 灯柱脚下的小片光斑
-                QuadDecal("LampGlow" + i, new Vector3(x + Mathf.Sin(yaw * Mathf.Deg2Rad) * 1.38f, 0.027f, z + Mathf.Cos(yaw * Mathf.Deg2Rad) * 1.38f),
-                    5.2f, 4.2f, 0f, cool ? coolGlow : warmGlow);
+                // 灯柱、灯头与点光一起作为布局物品；透明光斑挂到灯根下，随灯移动。
+                SceneLayoutRuntime.RegisterVisual(root, root.name);
+                GameObject glow = Art.Prim(PrimitiveType.Quad, "LampGlow" + i, root, new Vector3(0f, 0.027f, 1.38f), new Vector3(5.2f, 4.2f, 1f), cool ? coolGlow : warmGlow);
+                glow.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+                MeshRenderer glowRenderer = glow.GetComponent<MeshRenderer>();
+                glowRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                glowRenderer.receiveShadows = false;
             }
         }
 

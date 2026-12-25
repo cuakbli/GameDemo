@@ -66,6 +66,35 @@
 - `Modules/Scene/SceneDesignTuning.cs` 读写当前地图对应文件并 `ApplySettings` 到 `RenderSettings`/`RenderSettings.sun`；`SceneLightingPalette.cs` 在 `WorldBuilder` 创建时绑定共享材质、点光与 `FlickerLight.baseIntensity`。`SceneDesignMode` 的「灯光」页调整后每次 `ApplyLive()` 就地更新（不重建地图、不改布局/碰撞/刷怪）；保存只写当前地图文件到 Build + 工程根双路径，重新载入/重置默认也覆盖该文件全部 21 个字段。设计台切换地图时若当前有未保存修改，会弹出「保存并切换 / 放弃并切换 / 取消」。
 - 三张图互不覆盖：改街道只影响 `scene_design.json`，改医院只影响 `scene_design_hospital.json`，改便利店只影响 `scene_design_store.json`。旧版只有街道单文件时仍可读；新地图缺文件时用代码默认值。
 
+## `scene_layout*.json`
+
+三张地图的可移动道具布局；由**场景设计台**的「布局 / LAYOUT」浮层编辑，和调参分文件保存：
+
+| 地图 | 文件 |
+|---|---|
+| 街道（默认） | `Tuning/scene_layout.json` |
+| 医院 | `Tuning/scene_layout_hospital.json` |
+| 便利店 | `Tuning/scene_layout_store.json` |
+
+```json
+{
+  "version": 1,
+  "map": "street",
+  "overrides": [
+    {"id": "Barrier_A", "x": 4.4, "z": 12.6, "yaw": 22.0}
+  ],
+  "copies": [
+    {"id": "ShippingContainer_copy1", "source": "ShippingContainer", "x": 19.6, "z": -0.1, "yaw": 15.0}
+  ]
+}
+```
+
+- `version:1` + `map`；`overrides[]` 只记相对代码默认位置/朝向被移动过的内置物品（`id`、`x/z` 地图局部米、`yaw` 度）；`copies[]` 是用户复制出的持久物品（`id` 唯一、`source` 指内置来源 id）。没有文件或空数组 = 原默认布局；三份空文件已随工程提供。
+- 可移动内置物品 id 由 **WorldBuilder 物品名**生成（重名依次 `#2`），例如街道 `WreckCar_A` / `ShippingContainer` / `Barrier_A` / `BrokenKiosk` / `StreetLamp0` / `TireStack0` / `Cone0`；医院 `WardBed_R0` / `ER_Gurney_D` / `NurseStation` / `MedicineCabinet0` / `HospitalLight0` / `HospitalSign`；便利店 `Aisle_R1` / `CheckoutCounter` / `DrinkFridgeR0` / `StoreLight0` / `CheckoutWarmLight` / `StoreSign` / `PromoPallet`。`FireBarrel` 登记为锁定（火粒子/火光不随根复制）；地面/墙/楼群/边界不参与。新增可移动道具必须在代码里登记，见 Scene README。
+- 设计台：右侧预览左键点击可移动物品 → 高亮选中 → 按住左键拖动（XZ，按住 Shift 吸附 0.25m；松开立即用最终位置重建 FlowField 障碍并更新 collider）；`Ctrl+D` /「复制选中」生成 `<source>_copyN` 副本（默认偏移 +1.8m,+1.8m，自动避开边界，可继续拖动）；副本可「删除副本」（同时回收克隆灯光绑定），内置物品可「还原位置」。地面/墙等固定物点击无效。
+- `保存并应用` 同时保存当前图的 `scene_design_*.json` 与 `scene_layout_*.json`（各写 Build + 工程根）；`重新载入` 重读两份并重建当前图；`重置默认` 同时恢复调参默认和空布局（未保存）并重建当前图。切图未保存提示同样覆盖布局修改。
+- 布局由 `SceneLayoutRuntime` 在 `WorldBuilder.Build` 全部默认道具生成后套用：先覆盖内置位置，再克隆副本（复制 renderer 并在运行时重新启用，克隆内 Light 重绑到同一 SceneLightingPalette 通道），最后 `FlowField.ClearObstacles()` 用最终物品 collider 重建障碍，再生成刷怪点。主菜单读取已保存布局；`FireBarrel`/固定建筑不登记。
+
 ## 验证
 
 ```powershell
@@ -75,4 +104,4 @@ Emberline.exe -dev gunsmith-tune -gunsmith-tuner-selftest -shotDir Build\Gunsmit
 Emberline.exe -dev scene -scene-selftest -shotDir Build\SceneDesignSelfTest -logFile Build\SceneDesignSelfTest\player.log
 ```
 
-期望日志：`accessory=compensator parts=5 anchor=True root=True`、`hiddenPart=True listed=True`、`saveRoundtrip=True saved=True paths=2`、`tuning restored original files=True`；`[SceneDesignSelftest] ... fogStart=27 fogEnd=76 moon=1.15 ... bindings=9/2/10 map=street loaded=...scene_design.json`，`livePreview litChanged=True lightChanged=True`、`restore lit=True light=True persisted=False`，以及 `maps hospital=True store=True restored=True original=street`（Scene 自测只在内存中改值并恢复，不写 JSON；切图会分别载入三张图的 tuning 并各截一张图）。
+期望日志：`accessory=compensator parts=5 anchor=True root=True`、`hiddenPart=True listed=True`、`saveRoundtrip=True saved=True paths=2`、`tuning restored original files=True`；`[SceneDesignSelftest] ... fogStart=27 fogEnd=76 moon=1.15 ... bindings=9/2/10 map=street layoutItems=33 loaded=...scene_design.json`，`livePreview litChanged=True lightChanged=True`、`restore lit=True light=True persisted=False`；`layoutHit obstacle=True lightTrigger=True dragMapping=True dragDirty=True`、`layout copied=True moved=True roundTrip=True sourceMoved=True sourceRestored=True deleted=True lightClone=True`；`camera zoomPanned=True reset=True wholeMap=True`；以及 `maps hospital=True store=True restored=True original=street`（Scene 自测只在内存中改值/布局并恢复，不写 JSON；切图会分别载入三张图的 tuning 并各截一张图）。

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 namespace Emberline.SceneModule
@@ -137,6 +139,70 @@ namespace Emberline.SceneModule
             lightBindings.Add(binding);
             ApplyLight(binding, SceneDesignTuning.Current);
             return light;
+        }
+
+        /// <summary>运行时 Instantiate 的物品副本保留原灯的通道/颜色基准；按相对子节点序号把克隆里的灯重新登记。</summary>
+        public static int BindClonedLights(GameObject sourceRoot, GameObject cloneRoot)
+        {
+            if (sourceRoot == null || cloneRoot == null) return 0;
+            int originalCount = lightBindings.Count;
+            int added = 0;
+            for (int i = 0; i < originalCount; i++)
+            {
+                LightBinding b = lightBindings[i];
+                if (b == null || b.light == null) continue;
+                if (!b.light.transform.IsChildOf(sourceRoot.transform)) continue;
+                string path = ChildIndexPath(sourceRoot.transform, b.light.transform);
+                Transform copied = FindByChildPath(cloneRoot.transform, path);
+                if (copied == null) continue;
+                Light copiedLight = copied.GetComponent<Light>();
+                if (copiedLight == null) continue;
+                PointLight(copiedLight, b.channel);
+                added++;
+            }
+            return added;
+        }
+
+        /// <summary>删除运行时副本前移除它克隆出的灯绑定，避免已销毁 Light 在绑定表累积。</summary>
+        public static int RemoveClonedLights(GameObject root)
+        {
+            if (root == null) return 0;
+            return lightBindings.RemoveAll(b => b != null && b.light != null && b.light.transform.IsChildOf(root.transform));
+        }
+
+        static string ChildIndexPath(Transform root, Transform node)
+        {
+            List<int> indices = new List<int>();
+            Transform t = node;
+            while (t != null && t != root)
+            {
+                indices.Add(t.GetSiblingIndex());
+                t = t.parent;
+            }
+            if (t != root) return null;
+            StringBuilder builder = new StringBuilder();
+            for (int i = indices.Count - 1; i >= 0; i--)
+            {
+                if (builder.Length > 0) builder.Append('/');
+                builder.Append(indices[i]);
+            }
+            return builder.ToString();
+        }
+
+        static Transform FindByChildPath(Transform root, string path)
+        {
+            if (root == null) return null;
+            if (string.IsNullOrEmpty(path)) return root;
+            string[] parts = path.Split('/');
+            Transform t = root;
+            for (int i = 0; i < parts.Length; i++)
+            {
+                int index;
+                if (!int.TryParse(parts[i], out index)) return null;
+                if (t == null || index < 0 || index >= t.childCount) return null;
+                t = t.GetChild(index);
+            }
+            return t;
         }
 
         public static void Apply(SceneDesign d)

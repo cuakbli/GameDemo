@@ -32,14 +32,17 @@
   - 三张地图实时切换：**街道 / 医院（急诊病区）/ 便利店（24H 货架卖场）**；页签行右侧「地图」按钮即可切换，`-map hospital` / `-map store` 也可直接打开对应图的设计台。切图只重建当前地图预览，不重启平台；有未保存修改时可选「保存并切换 / 放弃并切换 / 取消」。
   - 「氛围 / ATMOSPHERE」页：**浓雾颜色 / 雾起始 / 雾结束 / 环境光颜色 / 反射强度 / 月光颜色 / 月光强度 / 阴影强度 / 月光俯角 / 月光偏航**。
   - 「灯光 / LIGHTING」页：**路灯暖/冷色 + 亮度、楼宇窗灯暖/青/粉 + 亮度、霓虹粉/青/琥珀 + 亮度**；`#RRGGBB` 合法即生效，亮度可拖滑块或输入数字（0..4，默认 1）。
-  - 三张图各自保存独立参数：街道 `Tuning/scene_design.json`（未改原值）、医院 `Tuning/scene_design_hospital.json`、便利店 `Tuning/scene_design_store.json`。`保存并应用` 只写当前图文件到工程根和 `Build/Windows/Tuning/`；`重新载入` 丢弃当前图未保存修改，`重置默认` 恢复当前图默认值（未保存）。
-  - 界面图：`docs/scene/scene_design_preview.png`（街道默认）、`scene_design_live_preview.png`（仅内存临时改灯）、`scene_design_hospital.png`、`scene_design_store.png`；主菜单「行动地点」见 `docs/scene/map_select_mainmenu.png`。
+  - **布局编辑**：右侧预览左键点击物品选中（高亮边框）→ 按住左键拖动；`Ctrl+D` /「复制选中」复制副本；浮层可「还原位置」（内置物品）/「删除副本」/「取消选择」。拖动会同步 collider/FlowField；`Shift` 吸附 0.25m。可动物品包括车、箱、路障、轮胎堆、路锥、病床、转运床、护士站、药柜、货架、收银台、冷柜、货盘、路灯、灯牌等；地面/墙/楼群固定，燃烧火桶锁定不可选。
+  - **视角**：预览内滚轮缩放（约 0.5–1.8x 距离），右键或中键拖动平移；`全景地图` 自动拉远并收起布局工具以完整观看地图，`复位` 回默认机位。关闭平台恢复主游戏相机。
+  - 三张图各自保存独立调参与布局：街道 `Tuning/scene_design.json` + `scene_layout.json`、医院 `scene_design_hospital.json` + `scene_layout_hospital.json`、便利店 `scene_design_store.json` + `scene_layout_store.json`。`保存并应用` 同时写当前图调参与布局到工程根和 `Build/Windows/Tuning/`；`重新载入` 丢弃当前图未保存修改并重读两份；`重置默认` 同时恢复当前图默认调参与空布局（未保存）。
+  - 界面图：`docs/scene/scene_design_preview.png`（街道默认）、`scene_design_live_preview.png`（仅内存临时改灯）、`scene_design_hospital.png`、`scene_design_store.png`、`scene_layout_edit.png`（复制/拖动）、`scene_whole_map.png`（全景）。主菜单「行动地点」见 `docs/scene/map_select_mainmenu.png`。
 
 ## 外置参数文件（不要随意覆盖用户调过的值）
 
 - `Tuning/combat.json` — 战斗数值（瞄准规则 + 三把枪）。
 - `Tuning/gunsmith_model_tuning.json` — 枪体 / 配件的逐零件参数与顶点、颜色、隐藏。
 - `Tuning/scene_design.json` / `scene_design_hospital.json` / `scene_design_store.json` — 三图各自的雾、环境光、月光、路灯/窗灯/霓虹色板与亮度。
+- `Tuning/scene_layout.json` / `scene_layout_hospital.json` / `scene_layout_store.json` — 三图各自可移动道具的覆盖位置与副本（`overrides[]`/`copies[]`）。
 
 详细字段与读写规则见 `Tuning/README.md` 和 `docs/ai/TUNING_PLAN.md`。
 
@@ -53,7 +56,7 @@ Assets/Scripts/
 ├─ UI/          GameHud、UiKit
 └─ Modules/
    ├─ Gunsmith/  枪匠工坊 + 枪械微调平台（模型库、GunsmithVisuals、GunModelTuning、GunsmithDevMode）
-   └─ Scene/     WorldBuilder（+Maps）、EnvironmentCombiner、SceneMapCatalog/Switcher、SceneDesignTuning、SceneLightingPalette、SceneDesignMode
+   └─ Scene/     WorldBuilder（+Maps）、SceneLayoutTuning/Runtime（布局）、EnvironmentCombiner、SceneMapCatalog/Switcher、SceneDesignTuning、SceneLightingPalette、SceneDesignMode
 ```
 
 每个模块的 AI 合同在同目录 `README.md`。构建、入口、约束和给下一个对话窗口的启动方式见 `AGENTS.md` 与 `docs/ai/INDEX.md`。模块间消息在 `docs/ai/BUS/`。

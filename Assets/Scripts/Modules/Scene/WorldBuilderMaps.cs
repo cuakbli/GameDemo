@@ -145,6 +145,7 @@ namespace Emberline.SceneModule
             Art.Prim(PrimitiveType.Cube, "CrossV", root, new Vector3(0f, 5.9f, -0.1f), new Vector3(0.95f, 2.95f, 0.07f), cross);
             for (int sx = -1; sx <= 1; sx += 2)
                 Art.Prim(PrimitiveType.Cube, "SignPost" + sx, root, new Vector3(sx * 3.25f, 4.7f, 0.08f), new Vector3(0.2f, 5.4f, 0.2f), board);
+            SceneLayoutRuntime.RegisterVisual(root, root.name);
         }
 
         void BuildHospitalLighting()
@@ -167,6 +168,7 @@ namespace Emberline.SceneModule
                 Light light = AddPointLight(root, new Vector3(0f, 5.55f, 0f), new Color(0.52f, 0.86f, 1f), 1.75f, 17f, false,
                     flicker[i], 0.14f, 3.2f);
                 SceneLightingPalette.PointLight(light, SceneLightColor.LampCool);
+                SceneLayoutRuntime.RegisterVisual(root, root.name);
             }
         }
 
@@ -363,9 +365,10 @@ namespace Emberline.SceneModule
             for (int i = 0; i < 9; i++)
             {
                 float x = -6f + i * 1.5f;
-                Art.Prim(PrimitiveType.Cube, "AwningStripe" + i, envRoot, new Vector3(x, 4.08f, 27.65f),
+                Art.Prim(PrimitiveType.Cube, "AwningStripe" + i, root, new Vector3(x, 4.08f, 27.65f - 29.12f),
                     new Vector3(1.5f, 0.1f, 3.1f), i % 2 == 0 ? awningOrange : awningCream, new Vector3(8f, 0f, 0f));
             }
+            SceneLayoutRuntime.RegisterVisual(root, root.name);
         }
 
         void BuildSignChar(Transform parent, string name, char ch, float x, float y, float z,
@@ -424,12 +427,14 @@ namespace Emberline.SceneModule
                 Light light = AddPointLight(root, new Vector3(0f, 5.35f, 0f), new Color(0.55f, 0.88f, 1f), 1.7f, 17f, false,
                     i % 3 == 0 ? 0.05f : 0f, 0.12f, 2.5f);
                 SceneLightingPalette.PointLight(light, SceneLightColor.LampCool);
+                SceneLayoutRuntime.RegisterVisual(root, root.name);
             }
             Transform warmRoot = Art.Empty("CheckoutWarmLight", envRoot, new Vector3(-8f, 0f, 17.5f)).transform;
             Art.Prim(PrimitiveType.Cube, "Housing", warmRoot, new Vector3(0f, 4.8f, 0f), new Vector3(4.8f, 0.14f, 0.48f), housing);
             Art.Prim(PrimitiveType.Cube, "Glow", warmRoot, new Vector3(0f, 4.7f, 0f), new Vector3(4.3f, 0.06f, 0.32f), warmGlow);
             Light warm = AddPointLight(warmRoot, new Vector3(0f, 4.3f, 0f), new Color(1f, 0.68f, 0.42f), 1.4f, 12f, false, 0.16f, 0.18f, 3.5f);
             SceneLightingPalette.PointLight(warm, SceneLightColor.LampWarm);
+            SceneLayoutRuntime.RegisterVisual(warmRoot, warmRoot.name);
         }
 
         void BuildStoreDebris()
