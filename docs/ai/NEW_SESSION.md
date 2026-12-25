@@ -12,5 +12,5 @@
 
 ## 多模块切换
 
-- 切换前：当前模块已构建通过并 `git commit`（工程已安装并初始化 Git；`git status` 应干净；remote 未设置，GitHub 用户主页 https://github.com/cuakbli）。新任务新建一个对话窗口。
+- 切换前：当前模块已构建通过并 `git commit`（工程已安装并初始化 Git；`git status` 应干净；origin `https://github.com/cuakbli/GameDemo.git`，首次 push 待 GitHub 登录授权）。新任务新建一个对话窗口。
 - 回来时：读该模块 README + 当前 JSON，不需要旧聊天记录。

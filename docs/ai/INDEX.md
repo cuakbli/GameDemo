@@ -11,7 +11,7 @@
 | 参数 / 外置 JSON | `Tuning/README.md`、`docs/ai/TUNING_PLAN.md` | `Tuning/combat.json`、`gunsmith_model_tuning.json`、`scene_design.json` |
 | 模块边界 / 共享文件 | `docs/ai/MODULE_PLAN.md`、`docs/ai/BUS/` | 新 BUS 消息写在 `docs/ai/BUS/` |
 | 开局/新窗口 | `AGENTS.md` §2、`docs/ai/NEW_SESSION.md` | — |
-| 历史/回滚 | 本工程已有 Git（`git log`）；pre-git 备份 `snapshots/*.zip` | GitHub 主页 `https://github.com/cuakbli`；remote 未设置 |
+| 历史/回滚 | 本工程已有 Git（`git log`）；pre-git 备份 `snapshots/*.zip` | origin `https://github.com/cuakbli/GameDemo.git`；首次 push 待浏览器登录授权 |
 
 ## 当前模块（12-25）
 
