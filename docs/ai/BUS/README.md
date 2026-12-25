@@ -25,6 +25,6 @@ verify: command / result if any
 1. 开始任务先看 `docs/ai/BUS` 最近 5–10 个文件（按文件名/时间倒序），筛 `affects` 与你将改的文件/模块有交集的。
 2. 改了共享文件（`Core/GameBootstrap.cs`、`Art/CharacterFactory.cs`、`Gameplay/*`、`UI/GameHud.cs`、`Tuning/*.json` schema 等）→ 写一条 `contract` 或 `handoff` 消息。
 3. 踩到会坑下个窗口的坑 → 写一条 `bug` 或 `note`，包括复现/不变量/修改点。
-4. 工程已安装 Git 并初始化（`main`；remote 未设置）。大改前 commit；pre-git 的 `snapshots/` zip 留作旧备份。BUS 负责告诉下一个人发生过什么；每条新变化仍要写文件，不改旧消息。
+4. 工程已安装 Git 并推送到 `origin/main`（`https://github.com/cuakbli/GameDemo.git`）。开工/提交/推送按 `docs/ai/GIT_WORKFLOW.md`：先 `git pull --ff-only origin main`，验收后 commit + push；pre-git 的 `snapshots/` zip 留作旧备份。BUS 负责告诉下一个人发生过什么；每条新变化仍要写文件，不改旧消息。
 
 最近消息是最老版本的历史；归档/旧长文档不在当前目录，在 `snapshots/2026-12-25_before_scene_module.zip`。

@@ -10,6 +10,8 @@
 | 美术 / 视觉新增 | `docs/ai/ART_STYLE.md` | `docs/gunsmith/*.png`、`docs/scene/scene_design_preview.png` |
 | 参数 / 外置 JSON | `Tuning/README.md`、`docs/ai/TUNING_PLAN.md` | `Tuning/combat.json`、`gunsmith_model_tuning.json`、`scene_design.json` |
 | 模块边界 / 共享文件 | `docs/ai/MODULE_PLAN.md`、`docs/ai/BUS/` | 新 BUS 消息写在 `docs/ai/BUS/` |
+| 当前优先级 / 下一步切片 | `docs/ai/ROADMAP.md` | 整体规划窗口维护；Scene 下一个默认切片在这里 |
+| Git 提交 / 拉取 / 推送 / 代理 | `docs/ai/GIT_WORKFLOW.md` | 所有窗口共用同一个 `main` 工作区 |
 | 开局/新窗口 | `AGENTS.md` §2、`docs/ai/NEW_SESSION.md` | — |
 | 历史/回滚 | 本工程已有 Git（`git log`）；pre-git 备份 `snapshots/*.zip` | origin `https://github.com/cuakbli/GameDemo.git`；main 已推送并跟踪 origin/main |
 

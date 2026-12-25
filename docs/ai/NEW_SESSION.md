@@ -1,9 +1,10 @@
 # 新窗口开场（AI-to-AI）
 
 1. 工作目录：`D:\Desktop\GameDemo\Demo_0.0.5`。
-2. 只读入口：`AGENTS.md` → `docs/ai/INDEX.md` → 目标模块 README → 相关 BUS 最新消息 → 相关源码。
+2. 只读入口：`AGENTS.md` → `docs/ai/INDEX.md` → 目标模块 README → `docs/ai/ROADMAP.md` → `docs/ai/GIT_WORKFLOW.md` → 相关 BUS 最新消息 → 相关源码。
 3. 不要默认读整个仓库、旧版 README/HANDOFF 或 `snapshots/`；不要重跑无关验收。
 4. 改共享文件前先看 `docs/ai/BUS/` 中 `affects` 相关的最新消息；完成后新写一条 BUS 消息。
+5. 开工先 `git status --short --branch`；若干净，`git pull --ff-only origin main`；完成验收后 commit + push，确认 `main...origin/main` 不领先。
 
 ## 当前模块状态（一句话）
 
