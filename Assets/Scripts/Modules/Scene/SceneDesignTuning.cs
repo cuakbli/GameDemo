@@ -41,6 +41,7 @@ namespace Emberline.SceneModule
         const float MaxLightBrightness = 4f;
         static SceneDesign current;
         static bool loaded;
+        static SceneMapId activeMap = SceneMapId.Street;
 
         // 色板默认值取对应旧发光/点光色分量的上界，再以 8-bit hex 保存，保证旧硬编码派生色不变。
         public static readonly Color DefaultLampWarmColor = HexColor("#FFAD66");
@@ -53,6 +54,7 @@ namespace Emberline.SceneModule
         public static readonly Color DefaultNeonAmberColor = HexColor("#FF8C33");
 
         public static string LoadedFrom { get; private set; }
+        public static SceneMapId ActiveMap { get { return activeMap; } }
 
         public static SceneDesign Current { get { EnsureLoaded(); return current; } }
 
@@ -69,9 +71,15 @@ namespace Emberline.SceneModule
 
         public static string[] KnownPaths()
         {
+            return KnownPaths(activeMap);
+        }
+
+        public static string[] KnownPaths(SceneMapId map)
+        {
             List<string> dirs = TuningDirs();
             string[] paths = new string[dirs.Count];
-            for (int i = 0; i < dirs.Count; i++) paths[i] = Path.Combine(dirs[i], FileName);
+            string fileName = SceneMapCatalog.TuningFileName(map);
+            for (int i = 0; i < dirs.Count; i++) paths[i] = Path.Combine(dirs[i], fileName);
             return paths;
         }
 
@@ -79,10 +87,16 @@ namespace Emberline.SceneModule
 
         public static void Reload()
         {
+            Reload(activeMap);
+        }
+
+        public static void Reload(SceneMapId map)
+        {
+            activeMap = map;
             current = new SceneDesign();
             loaded = true;
             LoadedFrom = "";
-            string[] paths = KnownPaths();
+            string[] paths = KnownPaths(map);
             for (int i = 0; i < paths.Length; i++)
             {
                 if (!File.Exists(paths[i])) continue;
@@ -90,9 +104,9 @@ namespace Emberline.SceneModule
                 {
                     JsonUtility.FromJsonOverwrite(File.ReadAllText(paths[i]), current);
                     LoadedFrom = paths[i];
+                    break;
                 }
                 catch (Exception e) { Debug.LogWarning("[SceneDesign] 读取失败：" + paths[i] + " :: " + e.Message); }
-                break;
             }
             Sanitize(current);
         }
@@ -182,7 +196,7 @@ namespace Emberline.SceneModule
                     File.WriteAllText(paths[i], json);
                 }
                 LoadedFrom = paths[0];
-                Debug.Log("[SceneDesign] saved -> " + LoadedFrom);
+                Debug.Log("[SceneDesign] saved map=" + SceneMapCatalog.MapId(activeMap) + " -> " + LoadedFrom);
                 return true;
             }
             catch (Exception e)

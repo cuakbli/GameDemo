@@ -8,7 +8,7 @@ namespace Emberline.SceneModule
     /// 运行时生成整张地图：街道、围栏、掩体、废车、集装箱、路灯、远景楼群、火光与飘灰。
     /// 所有可碰撞掩体都会登记到 FlowField，供僵尸寻路绕行。
     /// </summary>
-    public class WorldBuilder
+    public partial class WorldBuilder
     {
         FlowField nav;
         Transform envRoot;
@@ -16,16 +16,23 @@ namespace Emberline.SceneModule
         Material concrete, wallConcrete, darkMetal, rust, rubber, wood, hazard;
         Material bloodA, bloodB, puddleMat;
         System.Random rng;
+        static Texture2D hospitalTileTexture, storeTileTexture;
 
+        public SceneMapId MapId { get; private set; } = SceneMapId.Street;
+        public Transform MapRoot { get; private set; }
         public List<Vector3> SpawnPoints { get; private set; } = new List<Vector3>();
         public Vector3 FireBarrelPosition { get; private set; }
         public Transform DynamicRoot { get; private set; }
 
-        public void Build(Transform environmentRoot, FlowField flowField)
+        public void Build(Transform environmentRoot, FlowField flowField, SceneMapId map = SceneMapId.Street)
         {
-            envRoot = environmentRoot;
+            MapId = map;
+            MapRoot = Art.Empty("MapRoot", environmentRoot).transform;
+            envRoot = MapRoot;
             nav = flowField;
-            rng = new System.Random(20261214);
+            rng = new System.Random(map == SceneMapId.Hospital ? 20261221 : map == SceneMapId.Store ? 20261222 : 20261214);
+            SpawnPoints.Clear();
+            FireBarrelPosition = Vector3.zero;
             SceneLightingPalette.BeginBuild();
 
             concrete = Art.SharedLit("env_concrete", new Color(0.55f, 0.58f, 0.6f), 0.02f, 0.2f, new Color(0.03f, 0.05f, 0.06f));
@@ -44,6 +51,14 @@ namespace Emberline.SceneModule
             DynamicRoot = Art.Empty("Dynamic", envRoot).transform;
 
             SetupAtmosphere();
+            if (map == SceneMapId.Hospital) BuildHospitalMap();
+            else if (map == SceneMapId.Store) BuildStoreMap();
+            else BuildStreetMap();
+            CreateSpawnPoints();
+        }
+
+        void BuildStreetMap()
+        {
             BuildGround();
             BuildGroundMarkings();
             BuildPerimeter();
@@ -51,7 +66,6 @@ namespace Emberline.SceneModule
             BuildStreetLamps();
             BuildCityBackdrop();
             BuildAmbientAsh();
-            CreateSpawnPoints();
         }
 
         // ---------------------------------------------------------------------
@@ -94,9 +108,9 @@ namespace Emberline.SceneModule
             return Art.SharedLit(key, c, 0.02f, 0.22f, new Color(0.01f, 0.02f, 0.025f));
         }
 
-        void Paint(string name, float x, float z, float sx, float sz, float yaw, Material mat)
+        void Paint(string name, float x, float z, float sx, float sz, float yaw, Material mat, float lift = 0f)
         {
-            Art.Prim(PrimitiveType.Cube, name, decalRoot, new Vector3(x, 0.011f, z), new Vector3(sx, 0.012f, sz), mat,
+            Art.Prim(PrimitiveType.Cube, name, decalRoot, new Vector3(x, 0.011f + lift, z), new Vector3(sx, 0.012f, sz), mat,
                 new Vector3(0f, yaw, 0f));
         }
 
@@ -192,10 +206,11 @@ namespace Emberline.SceneModule
         // ---------------------------------------------------------------------
         // 周界围栏
         // ---------------------------------------------------------------------
-        void BuildPerimeter()
+        void BuildPerimeter(Material wallOverride = null, Material capOverride = null, Material wireOverride = null)
         {
-            Material capMat = Art.SharedLit("env_wall_cap", new Color(0.1f, 0.115f, 0.13f), 0.45f, 0.38f, new Color(0.02f, 0.035f, 0.05f));
-            Material wireMat = Art.SharedLit("env_wire", new Color(0.16f, 0.18f, 0.2f), 0.8f, 0.5f);
+            Material wallMat = wallOverride != null ? wallOverride : wallConcrete;
+            Material capMat = capOverride != null ? capOverride : Art.SharedLit("env_wall_cap", new Color(0.1f, 0.115f, 0.13f), 0.45f, 0.38f, new Color(0.02f, 0.035f, 0.05f));
+            Material wireMat = wireOverride != null ? wireOverride : Art.SharedLit("env_wire", new Color(0.16f, 0.18f, 0.2f), 0.8f, 0.5f);
             float wallH = 2.25f;
 
             // 四面墙：视觉分段 + 一整块碰撞体
@@ -206,7 +221,7 @@ namespace Emberline.SceneModule
                 string sideName = side == 0 ? "North" : side == 1 ? "South" : side == 2 ? "East" : "West";
                 Vector3 center = horizontal ? new Vector3(0f, wallH * 0.5f, sign * 29.65f) : new Vector3(sign * 29.65f, wallH * 0.5f, 0f);
                 Vector3 size = horizontal ? new Vector3(61f, wallH, 0.7f) : new Vector3(0.7f, wallH, 61f);
-                GameObject wall = Art.Prim(PrimitiveType.Cube, "Wall" + sideName, envRoot, center, size, wallConcrete);
+                GameObject wall = Art.Prim(PrimitiveType.Cube, "Wall" + sideName, envRoot, center, size, wallMat);
                 wall.isStatic = true;
                 GameObject cap = Art.Prim(PrimitiveType.Cube, "WallCap" + sideName, envRoot,
                     center + Vector3.up * (wallH * 0.5f + 0.1f),

@@ -59,6 +59,16 @@ namespace Emberline
             fieldValid = false;
         }
 
+        /// <summary>地图切换时清掉上一张地图的障碍；网格尺寸与寻路算法不变，下一次查询/更新自动重建。</summary>
+        public void ClearObstacles()
+        {
+            obstacles.Clear();
+            gridDirty = true;
+            fieldValid = false;
+            refreshTimer = 0f;
+            lastSource = new Vector3(9999f, 0f, 9999f);
+        }
+
         void RebuildBlockedGrid()
         {
             const float margin = 0.62f;

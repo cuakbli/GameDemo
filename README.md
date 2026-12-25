@@ -12,7 +12,7 @@
 
 ### 游戏本体
 
-主菜单「开始行动」进入正常对局；`WASD` 移动、鼠标瞄准、左键开火、右键精确瞄准、`1/2/3` 换枪、`R` 换弹、`Shift` 冲刺、`Esc` 暂停。
+主菜单「开始行动」进入正常对局；右侧「行动地点」可切 **街道 / 医院 / 便利店**（也可用 `-map street|hospital|store` 启动）。`WASD` 移动、鼠标瞄准、左键开火、右键精确瞄准、`1/2/3` 换枪、`R` 换弹、`Shift` 冲刺、`Esc` 暂停。
 
 ### 枪匠 / 枪械微调
 
@@ -29,16 +29,17 @@
 ### 场景设计
 
 - **场景设计台**：双击 **`场景设计平台.bat`**，或 `tools/dev-scene.bat` / `-dev scene`。
-  - 实时俯视当前生成的街区，左侧调 **浓雾颜色 / 雾起始 / 雾结束 / 环境光颜色 / 反射强度 / 月光颜色 / 月光强度 / 阴影强度 / 月光俯角 / 月光偏航**。
-  - 修改立即作用于当前场景；`保存并应用` 写 `Tuning/scene_design.json` 与 `Build/Windows/Tuning/scene_design.json`；`重新载入`、`重置默认`可用。
-  - 当前场景模块只外置了氛围与主光；布局/障碍/楼群参数还在 `WorldBuilder` 内，后续继续迁移。
-  - 界面图：`docs/scene/scene_design_preview.png`。
+  - 三张地图实时切换：**街道 / 医院（急诊病区）/ 便利店（24H 货架卖场）**；页签行右侧「地图」按钮即可切换，`-map hospital` / `-map store` 也可直接打开对应图的设计台。切图只重建当前地图预览，不重启平台；有未保存修改时可选「保存并切换 / 放弃并切换 / 取消」。
+  - 「氛围 / ATMOSPHERE」页：**浓雾颜色 / 雾起始 / 雾结束 / 环境光颜色 / 反射强度 / 月光颜色 / 月光强度 / 阴影强度 / 月光俯角 / 月光偏航**。
+  - 「灯光 / LIGHTING」页：**路灯暖/冷色 + 亮度、楼宇窗灯暖/青/粉 + 亮度、霓虹粉/青/琥珀 + 亮度**；`#RRGGBB` 合法即生效，亮度可拖滑块或输入数字（0..4，默认 1）。
+  - 三张图各自保存独立参数：街道 `Tuning/scene_design.json`（未改原值）、医院 `Tuning/scene_design_hospital.json`、便利店 `Tuning/scene_design_store.json`。`保存并应用` 只写当前图文件到工程根和 `Build/Windows/Tuning/`；`重新载入` 丢弃当前图未保存修改，`重置默认` 恢复当前图默认值（未保存）。
+  - 界面图：`docs/scene/scene_design_preview.png`（街道默认）、`scene_design_live_preview.png`（仅内存临时改灯）、`scene_design_hospital.png`、`scene_design_store.png`；主菜单「行动地点」见 `docs/scene/map_select_mainmenu.png`。
 
 ## 外置参数文件（不要随意覆盖用户调过的值）
 
 - `Tuning/combat.json` — 战斗数值（瞄准规则 + 三把枪）。
 - `Tuning/gunsmith_model_tuning.json` — 枪体 / 配件的逐零件参数与顶点、颜色、隐藏。
-- `Tuning/scene_design.json` — 场景雾、环境光、月光。
+- `Tuning/scene_design.json` / `scene_design_hospital.json` / `scene_design_store.json` — 三图各自的雾、环境光、月光、路灯/窗灯/霓虹色板与亮度。
 
 详细字段与读写规则见 `Tuning/README.md` 和 `docs/ai/TUNING_PLAN.md`。
 
@@ -52,7 +53,7 @@ Assets/Scripts/
 ├─ UI/          GameHud、UiKit
 └─ Modules/
    ├─ Gunsmith/  枪匠工坊 + 枪械微调平台（模型库、GunsmithVisuals、GunModelTuning、GunsmithDevMode）
-   └─ Scene/     WorldBuilder、EnvironmentCombiner、SceneDesignTuning、SceneDesignMode
+   └─ Scene/     WorldBuilder（+Maps）、EnvironmentCombiner、SceneMapCatalog/Switcher、SceneDesignTuning、SceneLightingPalette、SceneDesignMode
 ```
 
 每个模块的 AI 合同在同目录 `README.md`。构建、入口、约束和给下一个对话窗口的启动方式见 `AGENTS.md` 与 `docs/ai/INDEX.md`。模块间消息在 `docs/ai/BUS/`。

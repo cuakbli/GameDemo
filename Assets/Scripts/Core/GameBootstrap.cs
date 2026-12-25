@@ -59,7 +59,10 @@ namespace Emberline
             Physics.queriesHitTriggers = false;
 
             Stopwatch sw = Stopwatch.StartNew();
+            string[] args = Environment.GetCommandLineArgs();
+            SceneMapId mapId = SceneMapCatalog.FromArgs(args);
             Art.Init();
+            SceneDesignTuning.Reload(mapId);
             long tArt = sw.ElapsedMilliseconds;
 
             GameObject root = new GameObject("Emberline");
@@ -69,8 +72,8 @@ namespace Emberline
             Transform envRoot = Art.Empty("Environment", root.transform).transform;
             FlowField flow = new FlowField();
             WorldBuilder worldBuilder = new WorldBuilder();
-            worldBuilder.Build(envRoot, flow);
-            int merged = EnvironmentCombiner.Combine(envRoot);
+            worldBuilder.Build(envRoot, flow, mapId);
+            int merged = EnvironmentCombiner.Combine(worldBuilder.MapRoot);
             long tWorld = sw.ElapsedMilliseconds;
 
             // 管理器组件
@@ -116,6 +119,7 @@ namespace Emberline
             weapons.Setup(player, playerRig, fx, audioMgr);
             GunsmithService.Initialize();
             waves.Setup(gm, flow, player, worldBuilder.SpawnPoints, worldBuilder.DynamicRoot, fx, audioMgr);
+            SceneMapSwitcher.Initialize(gm, worldBuilder.MapRoot, mapId);
             postFx.Setup(gm);
             hud.Init();
             player.OnRunStarted();
@@ -124,7 +128,6 @@ namespace Emberline
             audioMgr.StartAmbient();
             long tReady = sw.ElapsedMilliseconds;
 
-            string[] args = Environment.GetCommandLineArgs();
             bool autoPilotArg = HasArg(args, "-autopilot");
             if (autoPilotArg)
             {
@@ -160,7 +163,7 @@ namespace Emberline
                 }
             }
 
-            Debug.Log("[Emberline] Bootstrap complete. Scene=" + scene.name + ", wave spawn points=" + worldBuilder.SpawnPoints.Count +
+            Debug.Log("[Emberline] Bootstrap complete. Scene=" + scene.name + ", map=" + SceneMapCatalog.MapId(mapId) + ", wave spawn points=" + worldBuilder.SpawnPoints.Count +
                       ", merged=" + merged + ", ms(art=" + tArt + ", world=" + tWorld + ", audio=" + tAudio + ", fx=" + tFx + ", ready=" + tReady + ")");
             return gm;
         }

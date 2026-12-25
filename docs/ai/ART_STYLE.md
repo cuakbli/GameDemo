@@ -20,18 +20,19 @@
 - 灯光：`FxManager.FanSpot/FanGlow` 必须世界空间；`FxManager` 的枪口/枪声/弹壳统一走事件，不往枪下挂灯。
 - 动态 UI：IMGUI + `UiKit`；`UiKit.EnsureReady/Init` 只在 OnGUI 里用；`ScreenCapture.CaptureScreenshot` + `WaitForEndOfFrame`。
 
-## 场景氛围现状
+## 场景氛围与地图现状
 
-- `Tuning/scene_design.json`：fogColor/fogStart/fogEnd、ambientLight/reflectionIntensity、moonColor/moonIntensity/moonShadowStrength/moonPitch/moonYaw。
-- 默认：雾 27→76，雾色约 #090F13；环境光约 #2B3645；月光约 #8CA8F2、强度 1.15、阴影 0.86、俯角 52°、偏航 -34°。可调界面见 `场景设计平台.bat`。
-- 其余布局/建筑、灯、贴花颜色目前仍写在 `Modules/Scene/WorldBuilder.cs` 内（待继续外置）。
+- 三张地图：`street` 街道（默认，夜城废墟马路）、`hospital` 医院急诊病区（冷青地砖 + 十字地面标 + 护士站/病床/输液架/冷光吊灯）、`store` 便利店 24H 卖场（蓝绿/米黄棋盘砖 + 彩色货架商品 + 冷柜 + 24H 霓虹招牌/条纹雨棚）。主菜单「行动地点」与 `-map` 可切；`场景设计平台.bat` 页签行右侧地图按钮可预览切换。
+- 三图各自调参：`Tuning/scene_design.json`（街道，未改原值）、`scene_design_hospital.json`、`scene_design_store.json`；均含雾/环境光/月光 + 路灯/窗灯/霓虹色板与亮度（21 字段）。可调界面见 `场景设计平台.bat`。
+- 默认街道：雾 27→76，雾色约 #090F13；环境光约 #2B3645；月光约 #8CA8F2、强度 1.15、阴影 0.86、俯角 52°、偏航 -34°。医院用冷光通道（LampCool）驱动顶灯/十字招牌/监护仪；便利店冷光/暖光 + 霓虹三色招牌。
+- 其余布局/建筑坐标、病床/货架等逐道具参数与逐灯位置仍写在 `Modules/Scene/WorldBuilder*.cs`（待继续外置）。
 
 ## 参考图（先看这些，勿重扫全部截图）
 
 - 当前枪械 27 套基线总览：`docs/gunsmith/model_candidates_{pistol,rifle,shotgun}.png`
 - 平台界面/调参：`docs/gunsmith/tuner_preview_*.png`、`tuner_accessory_compensator.png`、`tuner_hidden_part.png`、`tuner_vertex_frustum.png`
 - 实战主菜单：`docs/gunsmith/gameplay_tuned_mainmenu.png`；Showcase 抽样：`Build/ValidationGameplayModels/*.png`
-- 场景设计台：`docs/scene/scene_design_preview.png`
+- 场景设计台 / 地图选择：`docs/scene/scene_design_preview.png`、`scene_design_live_preview.png`、`scene_design_hospital.png`、`scene_design_store.png`、`map_select_mainmenu.png`
 
 ## 新视觉的完成定义
 

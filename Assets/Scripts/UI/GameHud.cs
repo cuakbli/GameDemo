@@ -1,4 +1,5 @@
 using Emberline.Gunsmith;
+using Emberline.SceneModule;
 using UnityEngine;
 
 namespace Emberline
@@ -24,6 +25,8 @@ namespace Emberline
         float viewH = 1080f;
         float menuAnimTime;
         float helpOpenTime;
+        bool menuMapSwitchPending;
+        SceneMapId menuMapTarget;
 
         GUIStyle primaryStyle, secondaryStyle, ghostStyle;
         bool stylesBuilt;
@@ -48,6 +51,14 @@ namespace Emberline
         {
             if (gm == null) gm = GameManager.Instance;
             if (gm == null) return;
+
+            if (menuMapSwitchPending)
+            {
+                menuMapSwitchPending = false;
+                if (gm.State == GameState.Menu && menuMapTarget != SceneMapSwitcher.Current
+                    && SceneMapSwitcher.Switch(gm, menuMapTarget))
+                    menuAnimTime = 0f;
+            }
 
             if (Input.GetKeyDown(KeyCode.F11))
             {
@@ -318,6 +329,30 @@ namespace Emberline
             UiKit.Label(new Rect(brief.x + 28f, brief.y + 290f, 180f, 30f), "历史最高分", 16, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
             UiKit.Label(new Rect(brief.x + 200f, brief.y + 282f, 204f, 44f), gm.BestScore.ToString("D6"), 34, UiKit.Accent, TextAnchor.MiddleRight, true, false);
             UiKit.Label(new Rect(brief.x + 28f, brief.y + 340f, brief.width - 56f, 26f), "每次行动都是一次新的生存纪录", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+
+            // 地图选择：主菜单内直接替换 MapRoot，下一次“开始行动”使用当前地图。
+            Rect mapPanel = new Rect(brief.x, 526f, 430f, 142f);
+            UiKit.PanelOutlined(mapPanel, new Color(0.03f, 0.052f, 0.055f, 0.84f), UiKit.Alpha(UiKit.Line, 0.9f), 16, 1.5f);
+            UiKit.Solid(new Rect(mapPanel.x + 28f, mapPanel.y + 26f, 5f, 20f), UiKit.Accent);
+            UiKit.Label(new Rect(mapPanel.x + 44f, mapPanel.y + 16f, 240f, 36f), "行动地点", 23, UiKit.TextColor, TextAnchor.MiddleLeft, true, false);
+            UiKit.Label(new Rect(mapPanel.x + 200f, mapPanel.y + 20f, 202f, 30f), "SELECT MAP", 14, UiKit.Muted, TextAnchor.MiddleRight, false, false);
+            for (int i = 0; i < SceneMapCatalog.All.Length; i++)
+            {
+                SceneMapId map = SceneMapCatalog.All[i];
+                bool selected = SceneMapSwitcher.Current == map;
+                Rect mapButton = new Rect(mapPanel.x + 28f + i * 128f, mapPanel.y + 52f, 118f, 42f);
+                if (GUI.Button(mapButton, SceneMapCatalog.DisplayName(map), selected ? primaryStyle : secondaryStyle))
+                {
+                    if (!selected)
+                    {
+                        Click();
+                        menuMapTarget = map;
+                        menuMapSwitchPending = true;
+                    }
+                }
+            }
+            UiKit.Label(new Rect(mapPanel.x + 28f, mapPanel.y + 102f, mapPanel.width - 56f, 26f),
+                "当前：" + SceneMapCatalog.DisplayName(SceneMapSwitcher.Current) + "  ·  点击立即切换，再开始行动", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
 
             if (HelpOpen)
             {
