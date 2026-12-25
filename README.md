@@ -59,4 +59,4 @@ Assets/Scripts/
 
 ## Git 与账号
 
-本机已安装 Git，工程已在 `Demo_0.0.5` 初始化 `main` 分支并提交。GitHub 主页：https://github.com/cuakbli ，仓库：https://github.com/cuakbli/GameDemo.git （origin 已设置；首次 push 还需你在本机完成 GitHub 浏览器登录授权）。旧版基线 zip 仍在 `snapshots/`：`before_scene_module`（旧长文档也在其中）、`after_scene_module`。
+本机已安装 Git，工程已在 `Demo_0.0.5` 初始化 `main` 分支并提交，且已推送到 GitHub。GitHub 主页：https://github.com/cuakbli ，仓库：https://github.com/cuakbli/GameDemo.git 。旧版基线 zip 仍在 `snapshots/`：`before_scene_module`（旧长文档也在其中）、`after_scene_module`。

@@ -33,7 +33,7 @@
 2. 新话题开新窗口：只读 `AGENTS.md` → `docs/ai/INDEX.md` → 目标模块 README → 相关 BUS。不要把上一模块聊天记录带进来。
 3. 回来后：读模块 README + 现行 `Tuning/*.json` + BUS，不重读历史。
 4. 共享文件如有变化，由改动者写 BUS `contract` 消息并标 `affects`；其他模块在自己任务开始时先检查。
-5. Git 已安装并初始化在 `Demo_0.0.5`（`main`，origin `https://github.com/cuakbli/GameDemo.git`；用户 GitHub `https://github.com/cuakbli`）。切换/大改前 `git status` + commit；首次 push 待 GitHub 登录授权。pre-git 的 `snapshots/*.zip` 只是旧备份，不删。不要把密码/Token 写进仓库。
+5. Git 已安装并初始化在 `Demo_0.0.5`（`main`，origin `https://github.com/cuakbli/GameDemo.git`；用户 GitHub `https://github.com/cuakbli`）。切换/大改前 `git status` + commit；main 已推送。pre-git 的 `snapshots/*.zip` 只是旧备份，不删。不要把密码/Token 写进仓库。
 
 ## 5. BUS（append-only 黑板书）
 

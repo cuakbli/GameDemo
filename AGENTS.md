@@ -7,7 +7,7 @@
 - 工程：`D:\Desktop\GameDemo\Demo_0.0.5`；Unity **6000.3.26f1**，Built-in RP，D3D11。旧版 `Demo_0.0.4` 是归档，不改。
 - 入口：`Assets/Scenes/Main.unity` 故意为空；`Core/GameBootstrap.AfterSceneLoad` 运行时生成全局。
 - 产物：`Build/Windows/Emberline.exe`、`Build/Emberline_Windows_x64.zip`；构建日志 `Build/build.log`。
-- **Git 已安装**：Git for Windows 2.56.1.2；可在新 shell 里用 `git`，旧进程中可用 `C:\Program Files\Git\cmd\git.exe`。工程已在 `Demo_0.0.5` 内 `git init -b main` 并提交；只跟踪源码/文档/调参数据，不跟踪 `Library/Temp/Obj/Logs/Build/snapshots`。remote `origin` = `https://github.com/cuakbli/GameDemo.git`；**首次 push 尚待用户完成 GitHub 浏览器登录授权**（已尝试，Git Credential Manager 需要交互；不要用密码）。
+- **Git 已安装**：Git for Windows 2.56.1.2；可在新 shell 里用 `git`，旧进程中可用 `C:\Program Files\Git\cmd\git.exe`。工程已在 `Demo_0.0.5` 内 `git init -b main` 并提交；只跟踪源码/文档/调参数据，不跟踪 `Library/Temp/Obj/Logs/Build/snapshots`。remote `origin` = `https://github.com/cuakbli/GameDemo.git`；**首次 push 已成功，`main` 跟踪 `origin/main`**。本机 Git 通过 repo-local `http.proxy`/`https.proxy` = `http://127.0.0.1:10810`（Windows 系统代理）；如 push 报 `Failed to connect to github.com:443`，先确认系统代理端口并更新这两个 local config，不要动系统设置。不要用密码认证。
 - **用户 GitHub**：主页 `https://github.com/cuakbli`，仓库 `https://github.com/cuakbli/GameDemo.git`。**严禁把密码、Token 或邮箱登录凭据写进仓库或提示词**。旧快照 zip 仍在 `snapshots/`，作为 pre-git 备份。
 - 全部美术/音效/模型/UI 运行时程序化生成，无外部 Asset Store 包。界面与提示中文；代码标识符英文。
 - Unity 路径：`D:\Unity\Editors\6000.3.26f1\Editor\Unity.exe`。许可证过期就请用户在 Unity Hub 刷新，不要改时钟/许可证。
