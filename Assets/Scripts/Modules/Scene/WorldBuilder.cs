@@ -26,6 +26,7 @@ namespace Emberline.SceneModule
             envRoot = environmentRoot;
             nav = flowField;
             rng = new System.Random(20261214);
+            SceneLightingPalette.BeginBuild();
 
             concrete = Art.SharedLit("env_concrete", new Color(0.55f, 0.58f, 0.6f), 0.02f, 0.2f, new Color(0.03f, 0.05f, 0.06f));
             wallConcrete = Art.TexturedLit(new Color(0.6f, 0.64f, 0.68f), Art.ConcreteTex, new Vector2(8f, 1.2f), 0.2f);
@@ -410,7 +411,8 @@ namespace Emberline.SceneModule
             Material roof = Art.SharedLit("env_kiosk_roof", new Color(0.11f, 0.13f, 0.14f), 0.3f, 0.35f);
             Material cream = Art.SharedLit("env_kiosk_cream", new Color(0.55f, 0.5f, 0.4f), 0.02f, 0.22f);
             Material red = Art.SharedLit("env_kiosk_red", new Color(0.42f, 0.1f, 0.08f), 0.03f, 0.25f);
-            Material neon = Art.SharedLit("env_kiosk_neon", new Color(0.4f, 0.1f, 0.24f), 0.2f, 0.45f, null, Art.Hdr(new Color(1f, 0.22f, 0.55f), 3.4f));
+            Material neon = SceneLightingPalette.Lit("env_kiosk_neon", SceneLightColor.NeonPink,
+                new Color(0.4f, 0.1f, 0.24f), new Color(1f, 0.22f, 0.55f), 3.4f, 0.2f, 0.45f);
             Material warm = Art.SharedLit("env_kiosk_warm", new Color(0.4f, 0.28f, 0.13f), 0.1f, 0.4f, null, Art.Hdr(new Color(1f, 0.58f, 0.25f), 1.3f));
 
             Art.Prim(PrimitiveType.Cube, "Floor", root, new Vector3(0f, 0.06f, 0f), new Vector3(3.5f, 0.12f, 2.3f), darkMetal);
@@ -433,7 +435,8 @@ namespace Emberline.SceneModule
             Art.Prim(PrimitiveType.Cube, "ShelfGlow", root, new Vector3(-0.65f, 1.68f, -0.83f), new Vector3(1.1f, 0.55f, 0.03f), warm);
             Art.Prim(PrimitiveType.Cube, "DebrisA", root, new Vector3(2.0f, 0.25f, 0.3f), new Vector3(0.45f, 0.45f, 0.55f), wood, new Vector3(0f, 24f, 0f));
             Art.Prim(PrimitiveType.Cube, "DebrisB", root, new Vector3(2.15f, 0.16f, -0.5f), new Vector3(0.34f, 0.3f, 0.4f), cream, new Vector3(0f, -14f, 0f));
-            AddPointLight(root, new Vector3(0.2f, 2.0f, 1.25f), new Color(1f, 0.35f, 0.62f), 2.0f, 9f, false, 0f);
+            Light kioskNeonLight = AddPointLight(root, new Vector3(0.2f, 2.0f, 1.25f), new Color(1f, 0.35f, 0.62f), 2.0f, 9f, false, 0f);
+            SceneLightingPalette.PointLight(kioskNeonLight, SceneLightColor.NeonPink);
         }
 
         void BuildDumpster(Vector3 center, float yaw)
@@ -600,8 +603,14 @@ namespace Emberline.SceneModule
         void BuildStreetLamps()
         {
             Material pole = Art.SharedLit("env_lamp_pole", new Color(0.07f, 0.08f, 0.09f), 0.7f, 0.45f, new Color(0.02f, 0.03f, 0.04f));
-            Material warmLens = Art.SharedLit("env_lamp_warm", new Color(0.5f, 0.32f, 0.12f), 0.1f, 0.5f, null, Art.Hdr(new Color(1f, 0.6f, 0.24f), 3.2f));
-            Material coolLens = Art.SharedLit("env_lamp_cool", new Color(0.3f, 0.42f, 0.45f), 0.1f, 0.5f, null, Art.Hdr(new Color(0.45f, 0.8f, 1f), 3.0f));
+            Material warmLens = SceneLightingPalette.Lit("env_lamp_warm", SceneLightColor.LampWarm,
+                new Color(0.5f, 0.32f, 0.12f), new Color(1f, 0.6f, 0.24f), 3.2f, 0.1f, 0.5f);
+            Material coolLens = SceneLightingPalette.Lit("env_lamp_cool", SceneLightColor.LampCool,
+                new Color(0.3f, 0.42f, 0.45f), new Color(0.45f, 0.8f, 1f), 3.0f, 0.1f, 0.5f);
+            Material warmGlow = SceneLightingPalette.Unlit("env_lamp_glow_warm", SceneLightColor.LampWarm,
+                new Color(1f, 0.55f, 0.22f), 0.11f, Art.SoftCircle);
+            Material coolGlow = SceneLightingPalette.Unlit("env_lamp_glow_cool", SceneLightColor.LampCool,
+                new Color(0.3f, 0.55f, 0.7f), 0.12f, Art.SoftCircle);
             // x, z, yaw（+Z 指向灯臂方向）, 强度, 冷色/暖色, 闪烁系数
             float[,] lamps =
             {
@@ -625,12 +634,12 @@ namespace Emberline.SceneModule
                 Art.Prim(PrimitiveType.Cube, "LampHead", root, new Vector3(0f, 4.02f, 1.36f), new Vector3(0.42f, 0.16f, 0.62f), pole);
                 Art.Prim(PrimitiveType.Cube, "Lens", root, new Vector3(0f, 3.92f, 1.38f), new Vector3(0.3f, 0.04f, 0.48f), cool ? coolLens : warmLens);
                 Color lightColor = cool ? new Color(0.5f, 0.8f, 1f) : new Color(1f, 0.68f, 0.4f);
-                AddPointLight(root, new Vector3(0f, 3.82f, 1.38f), lightColor, intensity, 13.5f, false, flicker,
+                Light lampLight = AddPointLight(root, new Vector3(0f, 3.82f, 1.38f), lightColor, intensity, 13.5f, false, flicker,
                     flicker > 0.3f ? 0.15f : 0.07f, flicker > 0.3f ? 1.3f : 2.0f);
+                SceneLightingPalette.PointLight(lampLight, cool ? SceneLightColor.LampCool : SceneLightColor.LampWarm);
                 // 灯柱脚下的小片光斑
                 QuadDecal("LampGlow" + i, new Vector3(x + Mathf.Sin(yaw * Mathf.Deg2Rad) * 1.38f, 0.027f, z + Mathf.Cos(yaw * Mathf.Deg2Rad) * 1.38f),
-                    5.2f, 4.2f, 0f, Art.SharedUnlit("env_lamp_glow_" + (cool ? "cool" : "warm"),
-                    cool ? new Color(0.3f, 0.55f, 0.7f, 0.12f) : new Color(1f, 0.55f, 0.22f, 0.11f), Art.SoftCircle, 1f, false));
+                    5.2f, 4.2f, 0f, cool ? coolGlow : warmGlow);
             }
         }
 
@@ -667,13 +676,19 @@ namespace Emberline.SceneModule
         {
             Material building = Art.SharedLit("env_building", new Color(0.055f, 0.07f, 0.08f), 0.05f, 0.24f, new Color(0.02f, 0.035f, 0.05f));
             Material roof = Art.SharedLit("env_roof", new Color(0.04f, 0.05f, 0.058f), 0.1f, 0.22f);
-            Material winWarm = Art.SharedLit("env_win_warm", new Color(0.3f, 0.18f, 0.06f), 0.1f, 0.35f, null, Art.Hdr(new Color(1f, 0.52f, 0.2f), 1.6f));
-            Material winCyan = Art.SharedLit("env_win_cyan", new Color(0.08f, 0.25f, 0.3f), 0.1f, 0.4f, null, Art.Hdr(new Color(0.25f, 0.8f, 0.9f), 1.4f));
+            Material winWarm = SceneLightingPalette.Lit("env_win_warm", SceneLightColor.WindowWarm,
+                new Color(0.3f, 0.18f, 0.06f), new Color(1f, 0.52f, 0.2f), 1.6f, 0.1f, 0.35f);
+            Material winCyan = SceneLightingPalette.Lit("env_win_cyan", SceneLightColor.WindowCyan,
+                new Color(0.08f, 0.25f, 0.3f), new Color(0.25f, 0.8f, 0.9f), 1.4f, 0.1f, 0.4f);
             Material winDark = Art.SharedLit("env_win_dark", new Color(0.03f, 0.045f, 0.055f), 0.3f, 0.7f, new Color(0.01f, 0.02f, 0.03f));
-            Material winPink = Art.SharedLit("env_win_pink", new Color(0.3f, 0.07f, 0.18f), 0.1f, 0.4f, null, Art.Hdr(new Color(1f, 0.2f, 0.55f), 1.5f));
-            Material neonPink = Art.SharedLit("env_neon_pink", new Color(0.45f, 0.1f, 0.26f), 0.2f, 0.45f, null, Art.Hdr(new Color(1f, 0.2f, 0.58f), 4.0f));
-            Material neonCyan = Art.SharedLit("env_neon_cyan", new Color(0.1f, 0.35f, 0.4f), 0.2f, 0.45f, null, Art.Hdr(new Color(0.25f, 0.85f, 0.95f), 3.6f));
-            Material neonAmber = Art.SharedLit("env_neon_amber", new Color(0.4f, 0.22f, 0.05f), 0.2f, 0.45f, null, Art.Hdr(new Color(1f, 0.55f, 0.15f), 3.4f));
+            Material winPink = SceneLightingPalette.Lit("env_win_pink", SceneLightColor.WindowPink,
+                new Color(0.3f, 0.07f, 0.18f), new Color(1f, 0.2f, 0.55f), 1.5f, 0.1f, 0.4f);
+            Material neonPink = SceneLightingPalette.Lit("env_neon_pink", SceneLightColor.NeonPink,
+                new Color(0.45f, 0.1f, 0.26f), new Color(1f, 0.2f, 0.58f), 4.0f, 0.2f, 0.45f);
+            Material neonCyan = SceneLightingPalette.Lit("env_neon_cyan", SceneLightColor.NeonCyan,
+                new Color(0.1f, 0.35f, 0.4f), new Color(0.25f, 0.85f, 0.95f), 3.6f, 0.2f, 0.45f);
+            Material neonAmber = SceneLightingPalette.Lit("env_neon_amber", SceneLightColor.NeonAmber,
+                new Color(0.4f, 0.22f, 0.05f), new Color(1f, 0.55f, 0.15f), 3.4f, 0.2f, 0.45f);
 
             // x, z, w, d, h, 朝向中心的主立面（0 北面朝南，1 南面朝北，2 东面朝西，3 西面朝东），窗色
             float[,] buildings =
@@ -764,9 +779,15 @@ namespace Emberline.SceneModule
             }
 
             // 三盏彩色霓虹灯照亮场地边缘
-            AddPointLight(envRoot, new Vector3(4f, 11f, 31f), new Color(1f, 0.25f, 0.6f), 2.4f, 24f, false, 0.3f, 0.25f, 4f);
-            AddPointLight(envRoot, new Vector3(31f, 10f, -4f), new Color(1f, 0.55f, 0.2f), 2.2f, 22f, false, 0.3f, 0.2f, 5f);
-            AddPointLight(envRoot, new Vector3(-32f, 10f, 4f), new Color(0.3f, 0.8f, 1f), 2.2f, 22f, false, 0.3f, 0.2f, 5f);
+            SceneLightingPalette.PointLight(
+                AddPointLight(envRoot, new Vector3(4f, 11f, 31f), new Color(1f, 0.25f, 0.6f), 2.4f, 24f, false, 0.3f, 0.25f, 4f),
+                SceneLightColor.NeonPink);
+            SceneLightingPalette.PointLight(
+                AddPointLight(envRoot, new Vector3(31f, 10f, -4f), new Color(1f, 0.55f, 0.2f), 2.2f, 22f, false, 0.3f, 0.2f, 5f),
+                SceneLightColor.NeonAmber);
+            SceneLightingPalette.PointLight(
+                AddPointLight(envRoot, new Vector3(-32f, 10f, 4f), new Color(0.3f, 0.8f, 1f), 2.2f, 22f, false, 0.3f, 0.2f, 5f),
+                SceneLightColor.NeonCyan);
         }
 
         // ---------------------------------------------------------------------

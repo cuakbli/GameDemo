@@ -19,14 +19,38 @@ namespace Emberline.SceneModule
         public float moonShadowStrength = 0.86f;
         public float moonPitch = 52f;
         public float moonYaw = -34f;
+
+        // 路灯 / 窗灯 / 霓虹的色板与统一亮度倍率（缺失时使用旧观感默认值）。
+        public Color lampWarmColor = SceneDesignTuning.DefaultLampWarmColor;
+        public Color lampCoolColor = SceneDesignTuning.DefaultLampCoolColor;
+        public float lampBrightness = 1f;
+        public Color windowWarmColor = SceneDesignTuning.DefaultWindowWarmColor;
+        public Color windowCyanColor = SceneDesignTuning.DefaultWindowCyanColor;
+        public Color windowPinkColor = SceneDesignTuning.DefaultWindowPinkColor;
+        public float windowBrightness = 1f;
+        public Color neonPinkColor = SceneDesignTuning.DefaultNeonPinkColor;
+        public Color neonCyanColor = SceneDesignTuning.DefaultNeonCyanColor;
+        public Color neonAmberColor = SceneDesignTuning.DefaultNeonAmberColor;
+        public float neonBrightness = 1f;
     }
 
     /// <summary>Scene 模块的外部化场景氛围参数：读 workspace/Build 的 Tuning/scene_design.json。</summary>
     public static class SceneDesignTuning
     {
         public const string FileName = "scene_design.json";
+        const float MaxLightBrightness = 4f;
         static SceneDesign current;
         static bool loaded;
+
+        // 色板默认值取对应旧发光/点光色分量的上界，再以 8-bit hex 保存，保证旧硬编码派生色不变。
+        public static readonly Color DefaultLampWarmColor = HexColor("#FFAD66");
+        public static readonly Color DefaultLampCoolColor = HexColor("#80CCFF");
+        public static readonly Color DefaultWindowWarmColor = HexColor("#FF8533");
+        public static readonly Color DefaultWindowCyanColor = HexColor("#40CCE6");
+        public static readonly Color DefaultWindowPinkColor = HexColor("#FF338C");
+        public static readonly Color DefaultNeonPinkColor = HexColor("#FF599E");
+        public static readonly Color DefaultNeonCyanColor = HexColor("#4DD9FF");
+        public static readonly Color DefaultNeonAmberColor = HexColor("#FF8C33");
 
         public static string LoadedFrom { get; private set; }
 
@@ -83,6 +107,59 @@ namespace Emberline.SceneModule
             d.moonShadowStrength = Mathf.Clamp01(d.moonShadowStrength);
             d.moonPitch = Mathf.Clamp(d.moonPitch, -90f, 90f);
             d.moonYaw = Mathf.Clamp(d.moonYaw, -180f, 180f);
+            d.lampWarmColor = ClampPaletteColor(d.lampWarmColor);
+            d.lampCoolColor = ClampPaletteColor(d.lampCoolColor);
+            d.lampBrightness = Mathf.Clamp(d.lampBrightness, 0f, MaxLightBrightness);
+            d.windowWarmColor = ClampPaletteColor(d.windowWarmColor);
+            d.windowCyanColor = ClampPaletteColor(d.windowCyanColor);
+            d.windowPinkColor = ClampPaletteColor(d.windowPinkColor);
+            d.windowBrightness = Mathf.Clamp(d.windowBrightness, 0f, MaxLightBrightness);
+            d.neonPinkColor = ClampPaletteColor(d.neonPinkColor);
+            d.neonCyanColor = ClampPaletteColor(d.neonCyanColor);
+            d.neonAmberColor = ClampPaletteColor(d.neonAmberColor);
+            d.neonBrightness = Mathf.Clamp(d.neonBrightness, 0f, MaxLightBrightness);
+        }
+
+        static Color ClampPaletteColor(Color c)
+        {
+            return new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b), 1f);
+        }
+
+        public static Color HexColor(string hex)
+        {
+            return ColorUtility.TryParseHtmlString(hex, out Color c) ? new Color(c.r, c.g, c.b, 1f) : Color.white;
+        }
+
+        public static Color PaletteColor(SceneDesign d, SceneLightColor channel)
+        {
+            switch (channel)
+            {
+                case SceneLightColor.LampWarm: return d.lampWarmColor;
+                case SceneLightColor.LampCool: return d.lampCoolColor;
+                case SceneLightColor.WindowWarm: return d.windowWarmColor;
+                case SceneLightColor.WindowCyan: return d.windowCyanColor;
+                case SceneLightColor.WindowPink: return d.windowPinkColor;
+                case SceneLightColor.NeonPink: return d.neonPinkColor;
+                case SceneLightColor.NeonCyan: return d.neonCyanColor;
+                case SceneLightColor.NeonAmber: return d.neonAmberColor;
+                default: return Color.white;
+            }
+        }
+
+        public static float PaletteBrightness(SceneDesign d, SceneLightColor channel)
+        {
+            switch (channel)
+            {
+                case SceneLightColor.LampWarm:
+                case SceneLightColor.LampCool: return d.lampBrightness;
+                case SceneLightColor.WindowWarm:
+                case SceneLightColor.WindowCyan:
+                case SceneLightColor.WindowPink: return d.windowBrightness;
+                case SceneLightColor.NeonPink:
+                case SceneLightColor.NeonCyan:
+                case SceneLightColor.NeonAmber: return d.neonBrightness;
+                default: return 1f;
+            }
         }
 
         public static void ResetDefaults()
@@ -120,6 +197,7 @@ namespace Emberline.SceneModule
         {
             EnsureLoaded();
             ApplySettings(current, RenderSettings.sun);
+            SceneLightingPalette.Apply(current);
         }
 
         /// <summary>WorldBuilder 建月光灯后调用；同时写入 RenderSettings。</summary>

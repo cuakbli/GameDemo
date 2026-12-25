@@ -25,7 +25,7 @@
 
 ## `scene_design.json`
 
-场景氛围/主光；由**场景设计台**（`场景设计平台.bat` / `-dev scene`）编辑。
+场景氛围/主光、路灯/窗灯/霓虹色板与亮度；由**场景设计台**（`场景设计平台.bat` / `-dev scene`）编辑。
 
 ```json
 {
@@ -35,11 +35,28 @@
   "reflectionIntensity": 0.35,
   "moonColor": {"r":0.55,"g":0.66,"b":0.95,"a":1.0},
   "moonIntensity": 1.15, "moonShadowStrength": 0.86,
-  "moonPitch": 52.0, "moonYaw": -34.0
+  "moonPitch": 52.0, "moonYaw": -34.0,
+  "lampWarmColor": {"r":1.0,"g":0.6784314,"b":0.4,"a":1.0},
+  "lampCoolColor": {"r":0.5019608,"g":0.8,"b":1.0,"a":1.0},
+  "lampBrightness": 1.0,
+  "windowWarmColor": {"r":1.0,"g":0.52156866,"b":0.2,"a":1.0},
+  "windowCyanColor": {"r":0.2509804,"g":0.8,"b":0.9019608,"a":1.0},
+  "windowPinkColor": {"r":1.0,"g":0.2,"b":0.54901963,"a":1.0},
+  "windowBrightness": 1.0,
+  "neonPinkColor": {"r":1.0,"g":0.34901962,"b":0.61960787,"a":1.0},
+  "neonCyanColor": {"r":0.3019608,"g":0.8509804,"b":1.0,"a":1.0},
+  "neonAmberColor": {"r":1.0,"g":0.54901963,"b":0.2,"a":1.0},
+  "neonBrightness": 1.0
 }
 ```
 
-`Modules/Scene/SceneDesignTuning.cs` 读/写并 `ApplySettings` 到 `RenderSettings` 和 `RenderSettings.sun`；`WorldBuilder.SetupAtmosphere` 用它，`SceneDesignMode` 里每次修改实时 `ApplyLive()`（不重建地图、不改布局/碰撞/刷怪）。只影响氛围；布局、楼群、路灯等仍在 `WorldBuilder.cs` 内。
+- 原 10 个氛围/主光字段含义不变；新增 11 个灯光字段可缺省，缺省按旧观感默认值，已有值不被重置。
+- 色板（十六进制便于人看，JSON 存 0..1 RGB）：
+  - 路灯：暖色 `#FFAD66`、冷色 `#80CCFF`、亮度倍率 `lampBrightness`；作用于灯罩发光、路灯点光、灯下光斑。
+  - 楼宇窗灯：暖色 `#FF8533`、青色 `#40CCE6`、粉色 `#FF338C`、亮度倍率 `windowBrightness`；作用于亮窗材质（含楼顶天线灯）。
+  - 霓虹：粉 `#FF599E`、青 `#4DD9FF`、琥珀 `#FF8C33`、亮度倍率 `neonBrightness`；作用于售货亭霓虹、楼体霓虹条与三盏场地边缘霓虹点光。
+- 亮度是 `0..4` 倍率（默认 `1.0`），统一乘该组发光强度、点光强度（含闪烁基准）与路灯透明光斑；默认色/倍率下各材质与旧常量一致。售货亭室内暖光、车灯、火焰/余烬、信号锥不在这三组内。
+- `Modules/Scene/SceneDesignTuning.cs` 读写并 `ApplySettings` 到 `RenderSettings`/`RenderSettings.sun`；`SceneLightingPalette.cs` 在 `WorldBuilder` 创建时绑定共享材质、点光与 `FlickerLight.baseIntensity`。`SceneDesignMode` 的「灯光」页调整后每次 `ApplyLive()` 就地更新（不重建地图、不改布局/碰撞/刷怪）；保存写双路径，重新载入/重置默认也覆盖这 11 个字段。
 
 ## 验证
 
@@ -50,4 +67,4 @@ Emberline.exe -dev gunsmith-tune -gunsmith-tuner-selftest -shotDir Build\Gunsmit
 Emberline.exe -dev scene -scene-selftest -shotDir Build\SceneDesignSelfTest -logFile Build\SceneDesignSelfTest\player.log
 ```
 
-期望日志：`accessory=compensator parts=5 anchor=True root=True`、`hiddenPart=True listed=True`、`saveRoundtrip=True saved=True paths=2`、`tuning restored original files=True`；`[SceneDesignSelftest] ... fogStart=27 fogEnd=76 moon=1.15 loaded=...`。
+期望日志：`accessory=compensator parts=5 anchor=True root=True`、`hiddenPart=True listed=True`、`saveRoundtrip=True saved=True paths=2`、`tuning restored original files=True`；`[SceneDesignSelftest] ... fogStart=27 fogEnd=76 moon=1.15 ... bindings=9/2/10 loaded=...`，以及 `livePreview litChanged=True lightChanged=True`、`restore lit=True light=True persisted=False`（Scene 自测只在内存中改值并恢复，不写 JSON）。
