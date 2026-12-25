@@ -1,0 +1,12 @@
+{
+    "fogColor": { "r": 0.035, "g": 0.06, "b": 0.075, "a": 1.0 },
+    "fogStart": 27.0,
+    "fogEnd": 76.0,
+    "ambientLight": { "r": 0.17, "g": 0.21, "b": 0.27, "a": 1.0 },
+    "reflectionIntensity": 0.35,
+    "moonColor": { "r": 0.55, "g": 0.66, "b": 0.95, "a": 1.0 },
+    "moonIntensity": 1.15,
+    "moonShadowStrength": 0.86,
+    "moonPitch": 52.0,
+    "moonYaw": -34.0
+}

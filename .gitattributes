@@ -1,0 +1,2 @@
+# Keep exact bytes: Unity/Bat/PowerShell files include BOM, CRLF/LF-sensitive content.
+* -text
