@@ -1268,6 +1268,11 @@ namespace Emberline.SceneModule
                 yield return new WaitForEndOfFrame();
                 ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_details_street.png"));
                 yield return new WaitForEndOfFrame();
+                FocusMapView(new Vector2(18.5f, -22.5f), 0.78f);
+                yield return new WaitForSecondsRealtime(0.12f);
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_details_street_cars.png"));
+                yield return new WaitForEndOfFrame();
                 layoutOverlayCollapsed = false;
                 ResetCameraView();
                 yield return null;
@@ -1291,6 +1296,11 @@ namespace Emberline.SceneModule
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_details_hospital.png"));
             yield return new WaitForEndOfFrame();
+            FocusMapView(new Vector2(20f, 7f), 0.78f);
+            yield return new WaitForSecondsRealtime(0.12f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_details_hospital_ward.png"));
+            yield return new WaitForEndOfFrame();
             layoutOverlayCollapsed = false;
             ResetCameraView();
             yield return null;
@@ -1313,6 +1323,11 @@ namespace Emberline.SceneModule
             yield return new WaitForSecondsRealtime(0.12f);
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_details_store.png"));
+            yield return new WaitForEndOfFrame();
+            FocusMapView(new Vector2(-16f, 21.5f), 0.8f);
+            yield return new WaitForSecondsRealtime(0.12f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_details_store_magazines.png"));
             yield return new WaitForEndOfFrame();
             layoutOverlayCollapsed = false;
             ResetCameraView();

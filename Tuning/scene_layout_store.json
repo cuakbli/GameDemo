@@ -1,6 +1,373 @@
 {
     "version": 1,
     "map": "store",
-    "overrides": [],
-    "copies": []
+    "overrides": [
+        {
+            "id": "PromoPallet",
+            "x": 23.193464279174805,
+            "z": -25.77786636352539,
+            "yaw": 6.0
+        },
+        {
+            "id": "ShoppingCarts",
+            "x": 1.6116657257080078,
+            "z": 4.323087692260742,
+            "yaw": 40.0
+        },
+        {
+            "id": "BasketStack",
+            "x": 0.668074369430542,
+            "z": 16.721389770507812,
+            "yaw": -90.0
+        },
+        {
+            "id": "ATM",
+            "x": 15.564040184020996,
+            "z": 24.686542510986328,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack",
+            "x": -14.0,
+            "z": 18.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "WetFloorSign",
+            "x": 2.424443244934082,
+            "z": -4.238020420074463,
+            "yaw": 18.0
+        }
+    ],
+    "copies": [
+        {
+            "id": "IceCreamFreezer_copy1",
+            "source": "IceCreamFreezer",
+            "x": 17.478469848632812,
+            "z": -21.590097427368164,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy2",
+            "source": "MagazineRack",
+            "x": -16.0,
+            "z": 18.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy3",
+            "source": "MagazineRack",
+            "x": -18.0,
+            "z": 18.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy4",
+            "source": "MagazineRack",
+            "x": -14.0,
+            "z": 21.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy5",
+            "source": "MagazineRack",
+            "x": -20.0,
+            "z": 18.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy6",
+            "source": "MagazineRack",
+            "x": -16.0,
+            "z": 21.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy7",
+            "source": "MagazineRack",
+            "x": -18.0,
+            "z": 21.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy8",
+            "source": "MagazineRack",
+            "x": -20.0,
+            "z": 21.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "PromoPallet_copy9",
+            "source": "PromoPallet",
+            "x": 26.745113372802734,
+            "z": -25.524520874023438,
+            "yaw": 126.0
+        },
+        {
+            "id": "BasketStack_copy10",
+            "source": "BasketStack",
+            "x": 1.5394017696380615,
+            "z": 16.713857650756836,
+            "yaw": -90.0
+        },
+        {
+            "id": "BasketStack_copy11",
+            "source": "BasketStack",
+            "x": 1.5456041097640991,
+            "z": 17.60222816467285,
+            "yaw": -90.0
+        },
+        {
+            "id": "BasketStack_copy12",
+            "source": "BasketStack",
+            "x": 0.6561973094940186,
+            "z": 17.628150939941406,
+            "yaw": -90.0
+        },
+        {
+            "id": "WetFloorSign_copy13",
+            "source": "WetFloorSign",
+            "x": 18.421598434448242,
+            "z": 17.719385147094727,
+            "yaw": 33.0
+        },
+        {
+            "id": "ShoppingCarts_copy14",
+            "source": "ShoppingCarts",
+            "x": 3.1499390602111816,
+            "z": 16.845043182373047,
+            "yaw": 85.0
+        },
+        {
+            "id": "ShoppingCarts_copy15",
+            "source": "ShoppingCarts",
+            "x": 4.075010299682617,
+            "z": 16.9649658203125,
+            "yaw": 85.0
+        },
+        {
+            "id": "BasketStack_copy16",
+            "source": "BasketStack",
+            "x": -13.076945304870605,
+            "z": 5.864414215087891,
+            "yaw": -105.0
+        },
+        {
+            "id": "ShoppingCarts_copy17",
+            "source": "ShoppingCarts",
+            "x": 13.118612289428711,
+            "z": -17.340011596679688,
+            "yaw": 40.0
+        },
+        {
+            "id": "Aisle_R4_copy19",
+            "source": "Aisle_R4",
+            "x": -20.5,
+            "z": -21.0,
+            "yaw": 0.0
+        },
+        {
+            "id": "Aisle_R3_copy20",
+            "source": "Aisle_R3",
+            "x": -10.25,
+            "z": -21.0,
+            "yaw": 0.0
+        },
+        {
+            "id": "ATM_copy21",
+            "source": "ATM",
+            "x": 17.054941177368164,
+            "z": 24.580842971801758,
+            "yaw": 0.0
+        },
+        {
+            "id": "IceCreamFreezer_copy22",
+            "source": "IceCreamFreezer",
+            "x": 10.715048789978027,
+            "z": -21.553712844848633,
+            "yaw": 0.0
+        },
+        {
+            "id": "ShoppingCarts_copy23",
+            "source": "ShoppingCarts",
+            "x": -15.546241760253906,
+            "z": -23.888076782226562,
+            "yaw": -35.0
+        },
+        {
+            "id": "BasketStack_copy24",
+            "source": "BasketStack",
+            "x": -7.691311836242676,
+            "z": -1.6990394592285156,
+            "yaw": -30.0
+        },
+        {
+            "id": "PromoPallet_copy25",
+            "source": "PromoPallet",
+            "x": 3.3918042182922363,
+            "z": -26.745113372802734,
+            "yaw": 171.0
+        },
+        {
+            "id": "WetFloorSign_copy26",
+            "source": "WetFloorSign",
+            "x": -23.931610107421875,
+            "z": -9.442461013793945,
+            "yaw": 33.0
+        },
+        {
+            "id": "IceCreamFreezer_copy27",
+            "source": "IceCreamFreezer",
+            "x": -0.44210195541381836,
+            "z": 20.895233154296875,
+            "yaw": 0.0
+        },
+        {
+            "id": "IceCreamFreezer_copy28",
+            "source": "IceCreamFreezer",
+            "x": 1.9350292682647705,
+            "z": 20.938173294067383,
+            "yaw": 0.0
+        },
+        {
+            "id": "DrinkFridgeR3_copy29",
+            "source": "DrinkFridgeR3",
+            "x": -1.8355848789215088,
+            "z": 25.2686767578125,
+            "yaw": -90.0
+        },
+        {
+            "id": "DrinkFridgeR3_copy30",
+            "source": "DrinkFridgeR3",
+            "x": 5.732867240905762,
+            "z": 25.2686767578125,
+            "yaw": -90.0
+        },
+        {
+            "id": "IceCreamFreezer_copy31",
+            "source": "IceCreamFreezer",
+            "x": 10.674694061279297,
+            "z": -24.621610641479492,
+            "yaw": 0.0
+        },
+        {
+            "id": "IceCreamFreezer_copy32",
+            "source": "IceCreamFreezer",
+            "x": 14.04700756072998,
+            "z": -24.641460418701172,
+            "yaw": 0.0
+        },
+        {
+            "id": "IceCreamFreezer_copy33",
+            "source": "IceCreamFreezer",
+            "x": 17.446762084960938,
+            "z": -24.405437469482422,
+            "yaw": -15.0
+        },
+        {
+            "id": "WetFloorSign_copy35",
+            "source": "WetFloorSign",
+            "x": 20.83609390258789,
+            "z": -18.16062355041504,
+            "yaw": -42.0
+        },
+        {
+            "id": "ShoppingCarts_copy36",
+            "source": "ShoppingCarts",
+            "x": -0.26671314239501953,
+            "z": -22.017921447753906,
+            "yaw": 55.0
+        },
+        {
+            "id": "ShoppingCarts_copy37",
+            "source": "ShoppingCarts",
+            "x": 1.5492134094238281,
+            "z": -22.783184051513672,
+            "yaw": 85.0
+        },
+        {
+            "id": "ShoppingCarts_copy38",
+            "source": "ShoppingCarts",
+            "x": 0.6682345867156982,
+            "z": -22.4114990234375,
+            "yaw": -170.0
+        },
+        {
+            "id": "ShoppingCarts_copy39",
+            "source": "ShoppingCarts",
+            "x": 0.2548635005950928,
+            "z": -23.792661666870117,
+            "yaw": 40.0
+        },
+        {
+            "id": "ShoppingCarts_copy40",
+            "source": "ShoppingCarts",
+            "x": -0.8777563571929932,
+            "z": -23.424270629882812,
+            "yaw": 85.0
+        },
+        {
+            "id": "BasketStack_copy41",
+            "source": "BasketStack",
+            "x": 23.795442581176758,
+            "z": -1.9430971145629883,
+            "yaw": 135.0
+        },
+        {
+            "id": "BasketStack_copy42",
+            "source": "BasketStack",
+            "x": -0.267535924911499,
+            "z": 16.96356201171875,
+            "yaw": -90.0
+        },
+        {
+            "id": "ShoppingCarts_copy43",
+            "source": "ShoppingCarts",
+            "x": 1.9483754634857178,
+            "z": -25.228580474853516,
+            "yaw": 115.0
+        },
+        {
+            "id": "ShoppingCarts_copy44",
+            "source": "ShoppingCarts",
+            "x": 3.560622215270996,
+            "z": 17.697851181030273,
+            "yaw": 85.0
+        },
+        {
+            "id": "ShoppingCarts_copy45",
+            "source": "ShoppingCarts",
+            "x": 4.771623134613037,
+            "z": 17.805484771728516,
+            "yaw": 85.0
+        },
+        {
+            "id": "MagazineRack_copy46",
+            "source": "MagazineRack",
+            "x": -14.0,
+            "z": 24.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy47",
+            "source": "MagazineRack",
+            "x": -16.0,
+            "z": 24.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy48",
+            "source": "MagazineRack",
+            "x": -18.0,
+            "z": 24.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "MagazineRack_copy49",
+            "source": "MagazineRack",
+            "x": -20.0,
+            "z": 24.8,
+            "yaw": 0.0
+        }
+    ]
 }

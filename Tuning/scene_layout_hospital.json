@@ -1,6 +1,211 @@
 {
     "version": 1,
     "map": "hospital",
-    "overrides": [],
-    "copies": []
+    "overrides": [
+        {
+            "id": "WardBed_R0",
+            "x": 24.4,
+            "z": -0.6,
+            "yaw": 0.0
+        },
+        {
+            "id": "WardBed_L0",
+            "x": 15.6,
+            "z": -0.6,
+            "yaw": 180.0
+        },
+        {
+            "id": "WardBed_R1",
+            "x": 24.4,
+            "z": 3.2,
+            "yaw": 0.0
+        },
+        {
+            "id": "WardBed_L1",
+            "x": 15.6,
+            "z": 3.2,
+            "yaw": 180.0
+        },
+        {
+            "id": "WardBed_R2",
+            "x": 24.4,
+            "z": 7.0,
+            "yaw": 0.0
+        },
+        {
+            "id": "WardBed_L2",
+            "x": 15.6,
+            "z": 7.0,
+            "yaw": 180.0
+        },
+        {
+            "id": "WardBed_R3",
+            "x": 24.4,
+            "z": 10.8,
+            "yaw": 0.0
+        },
+        {
+            "id": "WardBed_L3",
+            "x": 15.6,
+            "z": 10.8,
+            "yaw": 180.0
+        },
+        {
+            "id": "WardBed_R4",
+            "x": 24.4,
+            "z": 14.6,
+            "yaw": 0.0
+        },
+        {
+            "id": "WardBed_L4",
+            "x": 15.6,
+            "z": 14.6,
+            "yaw": 180.0
+        },
+        {
+            "id": "ER_Gurney_A",
+            "x": 19.4,
+            "z": 7.0,
+            "yaw": 180.0
+        },
+        {
+            "id": "ER_Gurney_B",
+            "x": 19.4,
+            "z": 14.6,
+            "yaw": 180.0
+        },
+        {
+            "id": "ER_Gurney_C",
+            "x": 19.4,
+            "z": -0.6,
+            "yaw": 180.0
+        },
+        {
+            "id": "ER_Gurney_D",
+            "x": 19.4,
+            "z": 3.2,
+            "yaw": 180.0
+        },
+        {
+            "id": "MedicineCabinet0",
+            "x": -14.0,
+            "z": 26.975751876831055,
+            "yaw": 0.0
+        },
+        {
+            "id": "MedicineCabinet1",
+            "x": 14.0,
+            "z": 26.975751876831055,
+            "yaw": 0.0
+        },
+        {
+            "id": "WaitingChairs",
+            "x": -16.3,
+            "z": 15.5,
+            "yaw": 0.0
+        },
+        {
+            "id": "Wheelchair",
+            "x": -11.220004081726074,
+            "z": 11.443647384643555,
+            "yaw": 28.0
+        },
+        {
+            "id": "VendingMachine",
+            "x": -26.312158584594727,
+            "z": 27.15025520324707,
+            "yaw": 0.0
+        },
+        {
+            "id": "OxygenTanks",
+            "x": 25.441919326782227,
+            "z": 23.618797302246094,
+            "yaw": 0.0
+        },
+        {
+            "id": "CrashCart",
+            "x": -6.460277080535889,
+            "z": 23.28974723815918,
+            "yaw": 10.0
+        }
+    ],
+    "copies": [
+        {
+            "id": "WaitingChairs_copy1",
+            "source": "WaitingChairs",
+            "x": -22.3,
+            "z": 15.5,
+            "yaw": 0.0
+        },
+        {
+            "id": "WaitingChairs_copy2",
+            "source": "WaitingChairs",
+            "x": -16.3,
+            "z": 17.9,
+            "yaw": 0.0
+        },
+        {
+            "id": "WaitingChairs_copy3",
+            "source": "WaitingChairs",
+            "x": -22.3,
+            "z": 17.9,
+            "yaw": 0.0
+        },
+        {
+            "id": "WaitingChairs_copy4",
+            "source": "WaitingChairs",
+            "x": -16.3,
+            "z": 20.3,
+            "yaw": 0.0
+        },
+        {
+            "id": "WaitingChairs_copy5",
+            "source": "WaitingChairs",
+            "x": -22.3,
+            "z": 20.3,
+            "yaw": 0.0
+        },
+        {
+            "id": "WaitingChairs_copy6",
+            "source": "WaitingChairs",
+            "x": -16.3,
+            "z": 22.7,
+            "yaw": 0.0
+        },
+        {
+            "id": "WaitingChairs_copy7",
+            "source": "WaitingChairs",
+            "x": -22.3,
+            "z": 22.7,
+            "yaw": 0.0
+        },
+        {
+            "id": "MedicineCabinet0_copy8",
+            "source": "MedicineCabinet0",
+            "x": -18.612791061401367,
+            "z": 26.975751876831055,
+            "yaw": 0.0
+        },
+        {
+            "id": "MedicineCabinet0_copy10",
+            "source": "MedicineCabinet0",
+            "x": -23.168102264404297,
+            "z": 26.975751876831055,
+            "yaw": 0.0
+        },
+        {
+            "id": "VendingMachine_copy16",
+            "source": "VendingMachine",
+            "x": -28.217065811157227,
+            "z": 27.155990600585938,
+            "yaw": 0.0
+        },
+        {
+            "id": "ER_Gurney_A_copy17",
+            "source": "ER_Gurney_A",
+            "x": 19.4,
+            "z": 10.8,
+            "yaw": 180.0
+        }
+    ]
 }

@@ -13,6 +13,7 @@ namespace Emberline.SceneModule
             BuildTrafficLight(new Vector3(8.6f, 0f, 15.9f), -12f);
             BuildUtilityBox(new Vector3(23.2f, 0f, 17.0f), 0f);
             BuildParkingMeters(new Vector3(22.7f, 0f, -14.0f), 0f);
+            BuildStreetVehicles();
         }
 
         void BuildBusShelter(Vector3 pos, float yaw)

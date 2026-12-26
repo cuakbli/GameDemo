@@ -129,6 +129,10 @@ namespace Emberline.SceneModule
             if (s.StartsWith("UtilityBox")) return "配电箱";
             if (s.StartsWith("ParkingMeters")) return "停车计时器";
             if (s.StartsWith("Ambulance")) return "救护车";
+            if (s.StartsWith("Taxi")) return "出租车";
+            if (s.StartsWith("DeliveryVan")) return "送货车";
+            if (s.StartsWith("PickupTruck")) return "皮卡";
+            if (s.StartsWith("BoxTruck")) return "厢式小货车";
             if (s.StartsWith("WaitingChairs")) return "候诊椅";
             if (s.StartsWith("Wheelchair")) return "轮椅";
             if (s.StartsWith("VendingMachine")) return "自动售货机";

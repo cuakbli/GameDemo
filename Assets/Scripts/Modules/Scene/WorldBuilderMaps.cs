@@ -250,14 +250,15 @@ namespace Emberline.SceneModule
         void BuildStoreShelves()
         {
             Material[] goods = StoreGoodsPalette();
-            BuildStoreShelf("Aisle_R1", new Vector3(9.2f, 0f, -9.8f), 0f, 10f, goods);
-            BuildStoreShelf("Aisle_R2", new Vector3(9.2f, 0f, 3.8f), 0f, 9f, goods);
-            BuildStoreShelf("Aisle_R3", new Vector3(20.6f, 0f, -10f), 0f, 9f, goods);
-            BuildStoreShelf("Aisle_R4", new Vector3(20.6f, 0f, 3.6f), 0f, 9f, goods);
-            BuildStoreShelf("Aisle_L1", new Vector3(-10.2f, 0f, -9.5f), 0f, 9.4f, goods);
-            BuildStoreShelf("Aisle_L2", new Vector3(-10.2f, 0f, 3.4f), 0f, 8.8f, goods);
+            // 四列对称、两排居中，货架端头对齐；底部两列货架由布局副本补齐。
+            BuildStoreShelf("Aisle_R1", new Vector3(10.25f, 0f, -9f), 0f, 10f, goods);
+            BuildStoreShelf("Aisle_R2", new Vector3(10.25f, 0f, 3f), 0f, 9f, goods);
+            BuildStoreShelf("Aisle_R3", new Vector3(20.5f, 0f, -9f), 0f, 9f, goods);
+            BuildStoreShelf("Aisle_R4", new Vector3(20.5f, 0f, 3f), 0f, 9f, goods);
+            BuildStoreShelf("Aisle_L1", new Vector3(-10.25f, 0f, -9f), 0f, 9.4f, goods);
+            BuildStoreShelf("Aisle_L2", new Vector3(-10.25f, 0f, 3f), 0f, 8.8f, goods);
             BuildStoreShelf("Aisle_L3", new Vector3(-20.5f, 0f, -9f), 0f, 9.2f, goods);
-            BuildStoreShelf("Aisle_L4", new Vector3(-20.5f, 0f, 4.2f), 0f, 8.4f, goods);
+            BuildStoreShelf("Aisle_L4", new Vector3(-20.5f, 0f, 3f), 0f, 8.4f, goods);
         }
 
         void BuildStoreShelf(string name, Vector3 center, float yaw, float length, Material[] goods)
