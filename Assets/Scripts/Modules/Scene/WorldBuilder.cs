@@ -69,6 +69,7 @@ namespace Emberline.SceneModule
             BuildObstacles();
             BuildStreetLamps();
             BuildCityBackdrop();
+            BuildStreetDetails();
             BuildAmbientAsh();
         }
 

@@ -32,17 +32,18 @@
   - 三张地图实时切换：**街道 / 医院（急诊病区）/ 便利店（24H 货架卖场）**；页签行右侧「地图」按钮即可切换，`-map hospital` / `-map store` 也可直接打开对应图的设计台。切图只重建当前地图预览，不重启平台；有未保存修改时可选「保存并切换 / 放弃并切换 / 取消」。
   - 「氛围 / ATMOSPHERE」页：**浓雾颜色 / 雾起始 / 雾结束 / 环境光颜色 / 反射强度 / 月光颜色 / 月光强度 / 阴影强度 / 月光俯角 / 月光偏航**。
   - 「灯光 / LIGHTING」页：**路灯暖/冷色 + 亮度、楼宇窗灯暖/青/粉 + 亮度、霓虹粉/青/琥珀 + 亮度**；`#RRGGBB` 合法即生效，亮度可拖滑块或输入数字（0..4，默认 1）。
-  - **布局编辑**：右侧预览左键点击物品选中（高亮边框）→ 按住左键拖动；`Ctrl+D` /「复制选中」复制副本；浮层可「还原位置」（内置物品）/「删除副本」/「取消选择」。拖动会同步 collider/FlowField；`Shift` 吸附 0.25m。可动物品包括车、箱、路障、轮胎堆、路锥、病床、转运床、护士站、药柜、货架、收银台、冷柜、货盘、路灯、灯牌等；地面/墙/楼群固定，燃烧火桶锁定不可选。
+  - **布局编辑**：右侧预览左键点击物品选中（高亮边框）→ 按住左键拖动；`Q` / `E` 或浮层「左转 / 右转」旋转 15°（`Shift` 时 5°）；`Ctrl+D` /「复制选中」复制副本；浮层可「还原位置」（内置物品）/「删除副本」/「取消选择」。拖动/旋转会同步 collider/FlowField；`Shift` 拖动吸附 0.25m。可动物品包括车、箱、路障、轮胎堆、路锥、病床、转运床、护士站、药柜、货架、收银台、冷柜、货盘、路灯、灯牌等；地面/墙/楼群固定，燃烧火桶锁定不可选。
+  - **写实补充**：街道新增公交候车亭、消防栓、红绿灯、配电箱、停车计时器、垃圾桶；医院新增救护车、候诊椅、轮椅、自动售货机、供氧瓶架、抢救车；便利店新增购物车、购物篮、冰激凌冷柜、ATM、杂志架、小心地滑牌、垃圾桶——都可选中、拖动、旋转与复制。
   - **视角**：预览内滚轮缩放（约 0.5–1.8x 距离），右键或中键拖动平移；`全景地图` 自动拉远并收起布局工具以完整观看地图，`复位` 回默认机位。关闭平台恢复主游戏相机。
   - 三张图各自保存独立调参与布局：街道 `Tuning/scene_design.json` + `scene_layout.json`、医院 `scene_design_hospital.json` + `scene_layout_hospital.json`、便利店 `scene_design_store.json` + `scene_layout_store.json`。`保存并应用` 同时写当前图调参与布局到工程根和 `Build/Windows/Tuning/`；`重新载入` 丢弃当前图未保存修改并重读两份；`重置默认` 同时恢复当前图默认调参与空布局（未保存）。
-  - 界面图：`docs/scene/scene_design_preview.png`（街道默认）、`scene_design_live_preview.png`（仅内存临时改灯）、`scene_design_hospital.png`、`scene_design_store.png`、`scene_layout_edit.png`（复制/拖动）、`scene_whole_map.png`（全景）。主菜单「行动地点」见 `docs/scene/map_select_mainmenu.png`。
+  - 界面图：`docs/scene/scene_design_preview.png`（街道默认）、`scene_design_live_preview.png`（仅内存临时改灯）、`scene_design_hospital.png`、`scene_design_store.png`、`scene_layout_edit.png`（复制/拖动/旋转）、`scene_whole_map.png`（全景）、`scene_details_street/hospital/store.png`（写实道具近景）。主菜单「行动地点」见 `docs/scene/map_select_mainmenu.png`。
 
 ## 外置参数文件（不要随意覆盖用户调过的值）
 
 - `Tuning/combat.json` — 战斗数值（瞄准规则 + 三把枪）。
 - `Tuning/gunsmith_model_tuning.json` — 枪体 / 配件的逐零件参数与顶点、颜色、隐藏。
 - `Tuning/scene_design.json` / `scene_design_hospital.json` / `scene_design_store.json` — 三图各自的雾、环境光、月光、路灯/窗灯/霓虹色板与亮度。
-- `Tuning/scene_layout.json` / `scene_layout_hospital.json` / `scene_layout_store.json` — 三图各自可移动道具的覆盖位置与副本（`overrides[]`/`copies[]`）。
+- `Tuning/scene_layout.json` / `scene_layout_hospital.json` / `scene_layout_store.json` — 三图各自可移动道具的覆盖位置/旋转与副本（`overrides[]`/`copies[]`，含 `yaw`）。
 
 详细字段与读写规则见 `Tuning/README.md` 和 `docs/ai/TUNING_PLAN.md`。
 

@@ -7,7 +7,7 @@ namespace Emberline.SceneModule
 {
     /// <summary>
     /// Scene 模块的人机微调入口：-dev scene / 场景设计平台.bat。
-    /// 用主相机俯视当前实时生成的世界，调整 SceneDesignTuning 的雾、环境光、月光与三组灯光色板/亮度并即时预览。
+    /// 俯视实时地图：调雾/环境光/月光/灯光色板，点选拖动旋转复制可移动道具，支持缩放平移与全景预览。
     /// </summary>
     public class SceneDesignMode : MonoBehaviour
     {
@@ -165,6 +165,17 @@ namespace Emberline.SceneModule
             ApplyCameraView();
         }
 
+        void FocusMapView(Vector2 focusXZ, float zoom)
+        {
+            viewZoom = Mathf.Clamp(zoom, 0.5f, 1.8f);
+            float distance = new Vector3(0f, 34f - 1.8f, -33f - 2f).magnitude * viewZoom;
+            float visibleHeight = 2f * distance * Mathf.Tan(DefaultCameraFov * 0.5f * Mathf.Deg2Rad);
+            float visibleWidth = visibleHeight * (viewW / viewH);
+            viewPan = new Vector2(focusXZ.x - 412f / viewW * visibleWidth, focusXZ.y - 2f);
+            layoutOverlayCollapsed = true;
+            ApplyCameraView();
+        }
+
         void ApplyCameraView()
         {
             if (cam == null) return;
@@ -243,6 +254,12 @@ namespace Emberline.SceneModule
             }
             HandleCameraInput();
             HandleLayoutPointer();
+            if (selectedLayoutItem != null && !layoutDragging && GUIUtility.keyboardControl == 0)
+            {
+                float step = (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) ? 5f : 15f;
+                if (Input.GetKeyDown(KeyCode.Q)) RotateSelectedLayout(-step);
+                else if (Input.GetKeyDown(KeyCode.E)) RotateSelectedLayout(step);
+            }
             if (selectedLayoutItem != null && GUIUtility.keyboardControl == 0
                 && (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl))
                 && Input.GetKeyDown(KeyCode.D))
@@ -410,6 +427,16 @@ namespace Emberline.SceneModule
             selectedLayoutItem = copy;
             dirty = true;
             status = "已复制「" + copy.displayName + "」；拖动摆放后记得保存";
+        }
+
+        void RotateSelectedLayout(float degrees)
+        {
+            if (selectedLayoutItem == null) return;
+            Vector3 p = selectedLayoutItem.transform.localPosition;
+            float yaw = SceneLayoutRuntime.NormalizeYaw(selectedLayoutItem.transform.localEulerAngles.y + degrees);
+            SceneLayoutRuntime.SetLocalPose(selectedLayoutItem, p, yaw, true);
+            dirty = true;
+            status = "已将「" + selectedLayoutItem.displayName + "」旋转 " + (degrees > 0f ? "+" : "") + degrees.ToString("0.#", CultureInfo.InvariantCulture) + "°；记得保存";
         }
 
         void DeleteSelectedCopy()
@@ -767,7 +794,7 @@ namespace Emberline.SceneModule
             UiKit.PanelOutlined(r, new Color(0.035f, 0.06f, 0.062f, 0.94f), UiKit.Alpha(UiKit.Line, 0.8f), 12, 1.2f);
             UiKit.Label(new Rect(r.x + 16f, r.y + 10f, 200f, 24f), "布局 / LAYOUT", 17, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
             UiKit.Label(new Rect(r.x + 150f, r.y + 12f, r.width - 236f, 22f),
-                "物品 " + SceneLayoutRuntime.ItemCount + " · 副本 " + SceneLayoutRuntime.CopyCount + " · 左键拖动 · Ctrl+D 复制",
+                "物品 " + SceneLayoutRuntime.ItemCount + " · 副本 " + SceneLayoutRuntime.CopyCount + " · 拖动 · Q/E 旋转 · Ctrl+D 复制",
                 14, UiKit.Muted, TextAnchor.MiddleRight, false, false);
             if (GUI.Button(new Rect(r.x + r.width - 78f, r.y + 6f, 70f, 28f), "收起", mapStyle)) layoutOverlayCollapsed = true;
             if (selectedLayoutItem != null)
@@ -775,24 +802,27 @@ namespace Emberline.SceneModule
                 Vector3 p = selectedLayoutItem.transform.localPosition;
                 UiKit.Label(new Rect(r.x + 16f, r.y + 36f, r.width - 32f, 26f),
                     "已选：" + selectedLayoutItem.displayName + "  [" + selectedLayoutItem.id + "]   X " + p.x.ToString("0.00", CultureInfo.InvariantCulture)
-                    + "  Z " + p.z.ToString("0.00", CultureInfo.InvariantCulture),
+                    + "  Z " + p.z.ToString("0.00", CultureInfo.InvariantCulture) + "  YAW "
+                    + SceneLayoutRuntime.NormalizeYaw(selectedLayoutItem.transform.localEulerAngles.y).ToString("0", CultureInfo.InvariantCulture) + "°",
                     16, UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
-                if (GUI.Button(new Rect(r.x + 16f, r.y + 72f, 150f, 38f), "复制选中", primaryStyle)) DuplicateSelectedLayout();
+                if (GUI.Button(new Rect(r.x + 16f, r.y + 72f, 126f, 38f), "复制选中", primaryStyle)) DuplicateSelectedLayout();
+                if (GUI.Button(new Rect(r.x + 150f, r.y + 72f, 86f, 38f), "左转", secondaryStyle)) RotateSelectedLayout(-15f);
+                if (GUI.Button(new Rect(r.x + 244f, r.y + 72f, 86f, 38f), "右转", secondaryStyle)) RotateSelectedLayout(15f);
                 if (selectedLayoutItem.isCopy)
                 {
-                    if (GUI.Button(new Rect(r.x + 178f, r.y + 72f, 132f, 38f), "删除副本", secondaryStyle)) DeleteSelectedCopy();
+                    if (GUI.Button(new Rect(r.x + 338f, r.y + 72f, 116f, 38f), "删除副本", secondaryStyle)) DeleteSelectedCopy();
                 }
                 else
                 {
-                    if (GUI.Button(new Rect(r.x + 178f, r.y + 72f, 132f, 38f), "还原位置", secondaryStyle)) RestoreSelectedLayoutDefault();
+                    if (GUI.Button(new Rect(r.x + 338f, r.y + 72f, 116f, 38f), "还原位置", secondaryStyle)) RestoreSelectedLayoutDefault();
                 }
-                if (GUI.Button(new Rect(r.x + 322f, r.y + 72f, 110f, 38f), "取消选择", secondaryStyle))
+                if (GUI.Button(new Rect(r.x + 462f, r.y + 72f, 110f, 38f), "取消选择", secondaryStyle))
                 {
                     selectedLayoutItem = null;
                     if (selectionOutline != null) selectionOutline.enabled = false;
                 }
                 UiKit.Label(new Rect(r.x + 16f, r.y + 118f, r.width - 32f, 24f),
-                    "按住 Shift 拖动吸附 0.25m；松手即重建碰撞/寻路；保存写入当前图 scene_layout 文件。",
+                    "按住 Shift 拖动吸附 0.25m；Q/E 旋转 15°（Shift=5°）；松手/旋转即更新碰撞与寻路。",
                     14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
             }
             else
@@ -802,7 +832,7 @@ namespace Emberline.SceneModule
                 UiKit.Label(new Rect(r.x + 16f, r.y + 78f, r.width - 32f, 24f),
                     "可编辑：车 / 箱 / 路障 / 病床 / 货架 / 冷柜 / 灯牌等；地面、墙与固定建筑不移动。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
                 UiKit.Label(new Rect(r.x + 16f, r.y + 112f, r.width - 32f, 24f),
-                    "按住 Shift 拖动吸附 0.25m；保存写入 Tuning/scene_layout*.json。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+                    "Shift 拖动吸附 0.25m · Q/E 旋转 15°（Shift=5°）· 保存写入 Tuning/scene_layout*.json。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
             }
         }
 
@@ -1081,6 +1111,16 @@ namespace Emberline.SceneModule
                 ? SceneLayoutRuntime.ClampToPlayable(layoutCopy, layoutCopy.transform.localPosition + new Vector3(1.5f, 0f, 1.5f)) : Vector3.zero;
             if (layoutCopy != null) SceneLayoutRuntime.SetLocalPosition(layoutCopy, movedTarget, true);
             bool layoutMoved = layoutCopy != null && (layoutCopy.transform.localPosition - movedTarget).sqrMagnitude < 0.000001f;
+            bool layoutRotated = false;
+            float rotatedYaw = 0f;
+            if (layoutCopy != null)
+            {
+                selectedLayoutItem = layoutCopy;
+                float yawBefore = layoutCopy.transform.localEulerAngles.y;
+                RotateSelectedLayout(20f);
+                rotatedYaw = layoutCopy.transform.localEulerAngles.y;
+                layoutRotated = Mathf.Abs(Mathf.DeltaAngle(yawBefore, rotatedYaw) - 20f) < 0.02f;
+            }
             SceneLayoutData layoutSnapshot = SceneLayoutRuntime.Snapshot();
             string layoutJson = JsonUtility.ToJson(layoutSnapshot);
             SceneLayoutData layoutReload = JsonUtility.FromJson<SceneLayoutData>(layoutJson);
@@ -1091,7 +1131,8 @@ namespace Emberline.SceneModule
                 for (int i = 0; i < layoutReload.copies.Count; i++)
                 {
                     SceneLayoutCopy c = layoutReload.copies[i];
-                    if (c.id != layoutCopy.id || c.source != copySource || Mathf.Abs(c.x - movedTarget.x) > 0.001f) continue;
+                    if (c.id != layoutCopy.id || c.source != copySource || Mathf.Abs(c.x - movedTarget.x) > 0.001f
+                        || Mathf.Abs(Mathf.DeltaAngle(c.yaw, rotatedYaw)) > 0.02f) continue;
                     roundTripCopy = true;
                     break;
                 }
@@ -1206,7 +1247,7 @@ namespace Emberline.SceneModule
             dirty = false;
             status = "自测完成：已恢复原值，未写入 JSON";
             Debug.Log("[SceneDesignSelftest] layout copied=" + (layoutCopied && cloneVisible) + " moved=" + layoutMoved + " roundTrip=" + layoutRoundTrip
-                + " sourceMoved=" + sourceMoved + " sourceRestored=" + sourceRestored + " deleted=" + layoutDeleted
+                + " rotated=" + layoutRotated + " sourceMoved=" + sourceMoved + " sourceRestored=" + sourceRestored + " deleted=" + layoutDeleted
                 + " lightClone=" + (lightCloneBound && lightCloneRemoved) + " items=" + SceneLayoutRuntime.ItemCount + " copies=" + SceneLayoutRuntime.CopyCount);
             FitWholeMapView();
             bool wholeMapFit = Mathf.Abs(viewZoom - 1.8f) < 0.001f && viewPan.x < -10f;
@@ -1220,6 +1261,17 @@ namespace Emberline.SceneModule
                 + " wholeMap=" + wholeMapFit + " zoom=" + viewZoom.ToString("0.##", CultureInfo.InvariantCulture));
 
             SceneMapId originalMap = SceneMapSwitcher.Current;
+            if (originalMap == SceneMapId.Street)
+            {
+                FocusMapView(new Vector2(16f, 1f), 0.85f);
+                yield return new WaitForSecondsRealtime(0.12f);
+                yield return new WaitForEndOfFrame();
+                ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_details_street.png"));
+                yield return new WaitForEndOfFrame();
+                layoutOverlayCollapsed = false;
+                ResetCameraView();
+                yield return null;
+            }
             bool hospitalSwitched = SceneMapSwitcher.Switch(gm, SceneMapId.Hospital);
             if (hospitalSwitched)
             {
@@ -1234,6 +1286,14 @@ namespace Emberline.SceneModule
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_design_03_hospital.png"));
             yield return new WaitForEndOfFrame();
+            FocusMapView(new Vector2(16f, -23f), 0.75f);
+            yield return new WaitForSecondsRealtime(0.12f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_details_hospital.png"));
+            yield return new WaitForEndOfFrame();
+            layoutOverlayCollapsed = false;
+            ResetCameraView();
+            yield return null;
 
             bool storeSwitched = SceneMapSwitcher.Switch(gm, SceneMapId.Store);
             if (storeSwitched)
@@ -1249,6 +1309,14 @@ namespace Emberline.SceneModule
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_design_04_store.png"));
             yield return new WaitForEndOfFrame();
+            FocusMapView(new Vector2(8f, -19f), 0.82f);
+            yield return new WaitForSecondsRealtime(0.12f);
+            yield return new WaitForEndOfFrame();
+            ScreenCapture.CaptureScreenshot(Path.Combine(dir, "scene_details_store.png"));
+            yield return new WaitForEndOfFrame();
+            layoutOverlayCollapsed = false;
+            ResetCameraView();
+            yield return null;
 
             bool mapRestored = SceneMapSwitcher.Switch(gm, originalMap);
             if (mapRestored)

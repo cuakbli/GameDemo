@@ -122,6 +122,24 @@ namespace Emberline.SceneModule
             if (s.StartsWith("PromoPallet")) return "货盘堆头";
             if (s.StartsWith("TireStack")) return "轮胎堆";
             if (s.StartsWith("Cone")) return "路锥";
+            if (s.StartsWith("BusShelter")) return "公交候车亭";
+            if (s.StartsWith("FireHydrant")) return "消防栓";
+            if (s.StartsWith("StreetTrashBin") || s.StartsWith("StoreTrashBin")) return "垃圾桶";
+            if (s.StartsWith("TrafficLight")) return "红绿灯";
+            if (s.StartsWith("UtilityBox")) return "配电箱";
+            if (s.StartsWith("ParkingMeters")) return "停车计时器";
+            if (s.StartsWith("Ambulance")) return "救护车";
+            if (s.StartsWith("WaitingChairs")) return "候诊椅";
+            if (s.StartsWith("Wheelchair")) return "轮椅";
+            if (s.StartsWith("VendingMachine")) return "自动售货机";
+            if (s.StartsWith("OxygenTanks")) return "氧气瓶架";
+            if (s.StartsWith("CrashCart")) return "抢救车";
+            if (s.StartsWith("ShoppingCarts")) return "购物车";
+            if (s.StartsWith("BasketStack")) return "购物篮";
+            if (s.StartsWith("IceCreamFreezer")) return "冰柜";
+            if (s.StartsWith("ATM")) return "ATM 机";
+            if (s.StartsWith("MagazineRack")) return "杂志架";
+            if (s.StartsWith("WetFloorSign")) return "小心地滑牌";
             return s;
         }
 

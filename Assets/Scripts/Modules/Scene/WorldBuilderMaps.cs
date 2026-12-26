@@ -29,6 +29,7 @@ namespace Emberline.SceneModule
             BuildHospitalCabinets();
             BuildHospitalLighting();
             BuildHospitalDebris();
+            BuildHospitalDetails();
             BuildAmbientAsh();
         }
 
@@ -229,6 +230,7 @@ namespace Emberline.SceneModule
             BuildStorePalletDisplay();
             BuildStoreLighting();
             BuildStoreDebris();
+            BuildStoreDetails();
             BuildAmbientAsh();
         }
 
