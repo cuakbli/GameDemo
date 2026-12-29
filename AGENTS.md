@@ -65,10 +65,10 @@
 - 用户调好的模型：**实战玩家三把枪固定用三把 01 款** `pistol_r3_01` / `rifle_r1_01` / `shotgun_r1_01`（variant 0），`CharacterFactory.BuildWeapon` 里用 `GunsmithModelLibrary.Build(id,0,gunRoot)` + `GunModelTuning.Apply` + `AlignGameplayWeaponMarkers`，旧原版 BuildWeapon 代码是 fallback。
 - 枪匠/微调/场景的现有规则与测试入口见各自模块 README；改动共享接口先写 BUS 消息并检查受影响模块。
 
-## 5. 当前模块状态（12-25）
+## 5. 当前模块状态（12-29）
 
-- **Gunsmith**：可用；枪匠工坊 + 枪械微调平台；3 枪 × 9 候选模型库；实战已接三把 01 款及用户当前的 `gunsmith_model_tuning.json`；6 个配件编辑对象与隐藏方块已加入平台。状态：暂停待用户微调。
-- **Scene**：12-25 新模块化并可用；`WorldBuilder`、`EnvironmentCombiner` 已从 `Art` 搬到 `Assets/Scripts/Modules/Scene`（命名空间 `Emberline.SceneModule`）；`SceneDesignTuning` + `SceneDesignMode` 提供 `-dev scene` 场景设计台，只外置氛围/主光参数（`Tuning/scene_design.json`），布局/障碍/建筑数据仍在 `WorldBuilder`。状态：进行中，下一步可外置更多场景设计维度。
+- **Gunsmith · 活跃**：可用；枪匠工坊 + 枪械微调平台；3 枪 × 9 候选模型库；实战已接三把 01 款及用户当前的 `gunsmith_model_tuning.json`；旧 6 配件与隐藏方块/顶点编辑已就绪。**用户 12-29 要求在现有基础上扩展三把枪的配件体系（按枪槽位、64 个条目）**，任务书：`docs/ai/tasks/2026-12-29-gunsmith-accessories.md`；旧 6 配件必须保留，详见任务书。
+- **Scene · 暂停**：12-25 建立模块（`WorldBuilder`/`EnvironmentCombiner` 搬到 `Assets/Scripts/Modules/Scene`，namespace `Emberline.SceneModule`）；12-26 已扩展为街道 / 医院 / 便利店三图、三图独立 `scene_design*.json` 灯光色板/亮度与 `scene_layout*.json` 可移动/复制/旋转/删除副本的布局编辑，设计台有缩放/平移/全景/切图。最新交接：`docs/ai/BUS/2026-12-26-1851-scene-map-arrangement-handoff.md`；下一步未定，不抢 Gunsmith。
 - 共享/核心：`Core/GameBootstrap.cs` 负责组装和 `-dev` 路由；`Gameplay/*`、`Art/CharacterFactory.cs`、`Art/FxManager.cs`、`UI/GameHud.cs` 仍属共享区，不归单一模块。
 
 ## 6. 模块间消息 / 黑板书

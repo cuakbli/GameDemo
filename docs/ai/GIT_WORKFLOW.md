@@ -4,7 +4,9 @@
 
 ## 每次开工
 
-1. `git status --short --branch`：有别人的未提交改动就停，不要 stash/reset/覆盖；先问/写 BUS。
+1. `git status --short --branch`：
+   - 如果脏区是用户保存的 `Tuning/*.json`（12-29 当前有 6 个：`gunsmith_model_tuning.json`、3 个 `scene_design*.json`、`scene_layout*.json` 等），这是已知的用户数据：**不要 reset/stash/checkout/覆盖，也不要 `git add -A` 把它们带进你的提交**；继续你的模块，只 `git add <你本次改的源码/文档文件>`。
+   - 其它未知的未提交源码/文档改动：停，不要 stash/reset/覆盖；先问/写 BUS。
 2. `git pull --ff-only origin main`：拉下其他窗口已推送的提交。分叉了不要 `merge/rebase/force` 擅自动共享历史，先停下协调。
 3. 只读需要的：`AGENTS.md` → `docs/ai/INDEX.md` → 模块 README → `docs/ai/BUS` 最近相关消息 → 源码。
 4. 一个窗口只负责一个模块的编辑；要动共享文件（`Core/GameBootstrap.cs`、`Art/CharacterFactory.cs` 等）先在 BUS 写 `contract` 消息，并在改动后再写 `note/handoff`。

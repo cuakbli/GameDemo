@@ -8,8 +8,8 @@
 
 ## 当前模块状态（一句话）
 
-- **Gunsmith**：可用、暂停待用户微调。平台 `枪械微调平台.bat` / `-dev gunsmith-tune`；实战玩家三把枪已用 `pistol_r3_01` / `rifle_r1_01` / `shotgun_r1_01` + 用户 JSON；六配件与隐藏方块已进平台。
-- **Scene**：可用（氛围与主光；布局/建模尚未继续外置）。`场景设计平台.bat` / `-dev scene`；场景源码已搬到 `Modules/Scene`（namespace `Emberline.SceneModule`）。
+- **Gunsmith · 活跃**：用户 12-29 要求扩配件；先读任务书 `docs/ai/tasks/2026-12-29-gunsmith-accessories.md`。旧 6 配件须保留；先读现状再动手。平台 `枪械微调平台.bat` / `-dev gunsmith-tune`；实战三把 01 款 + 用户 JSON。
+- **Scene · 暂停**：三图（街道/医院/便利店）、灯光色板/亮度、可移动/复制/旋转的布局编辑已交付；看 `Modules/Scene/README.md` 与 `docs/ai/BUS/2026-12-26-1851-scene-map-arrangement-handoff.md`。
 
 ## 多模块切换
 

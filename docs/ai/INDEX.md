@@ -11,16 +11,17 @@
 | 参数 / 外置 JSON | `Tuning/README.md`、`docs/ai/TUNING_PLAN.md` | `Tuning/combat.json`、`gunsmith_model_tuning.json`、`scene_design.json` |
 | 模块边界 / 共享文件 | `docs/ai/MODULE_PLAN.md`、`docs/ai/BUS/` | 新 BUS 消息写在 `docs/ai/BUS/` |
 | 当前优先级 / 下一步切片 | `docs/ai/ROADMAP.md` | 整体规划窗口维护；Scene 下一个默认切片在这里 |
+| 当前任务书（Gunsmith 配件扩展 12-29） | `docs/ai/tasks/2026-12-29-gunsmith-accessories.md` | 逐字需求、槽位差异、旧件兼容与验收 |
 | Git 提交 / 拉取 / 推送 / 代理 | `docs/ai/GIT_WORKFLOW.md` | 所有窗口共用同一个 `main` 工作区 |
 | 开局/新窗口 | `AGENTS.md` §2、`docs/ai/NEW_SESSION.md` | — |
 | 历史/回滚 | 本工程已有 Git（`git log`）；pre-git 备份 `snapshots/*.zip` | origin `https://github.com/cuakbli/GameDemo.git`；main 已推送并跟踪 origin/main |
 
-## 当前模块（12-25）
+## 当前模块（12-29）
 
 | 模块 | 状态 | 人类表面入口 | 内部主目录 |
 |---|---|---|---|
-| Gunsmith | 可用，暂停待用户微调 | 主菜单枪匠工坊 / `枪械微调平台.bat` | `Assets/Scripts/Modules/Gunsmith/` |
-| Scene | 可用（氛围/主光）；布局待继续模块化 | `场景设计平台.bat` / `-dev scene` | `Assets/Scripts/Modules/Scene/` |
+| Gunsmith | **活跃：配件体系扩展（任务书 12-29）**；旧功能可用 | 主菜单枪匠工坊 / `枪械微调平台.bat` | `Assets/Scripts/Modules/Gunsmith/` |
+| Scene | 可用（三图、灯光色板、布局编辑）；暂停 | `场景设计平台.bat` / `-dev scene` | `Assets/Scripts/Modules/Scene/` |
 
 共享：`Core/`（启动、管理器、相机、后处理、Tuning 读取）、`Gameplay/`、`Art/`、`UI/`。
 
@@ -30,7 +31,7 @@
 - 战斗数值：`Tuning/combat.json`（`Core/Tuning/CombatTuning.cs` 读取，`Gameplay/WeaponDefinitions.cs` 的 fallback 只在缺文件/坏文件时用）
 - 枪模：`Modules/Gunsmith/GunsmithModelLibrary.cs`（当前 `BuildRound4`：P 第三轮、R/S 第一轮），`GunModelTuning.cs`（JSON 覆盖+顶点+隐藏），`GunsmithVisuals.cs`（配件），`GunsmithDevMode.cs`（工坊+微调平台）
 - 实战枪模接入：`Art/CharacterFactory.cs` 的 `BuildWeapon` 顶部 `UseTunedGameplayModels`、`AlignGameplayWeaponMarkers`
-- 场景：`Modules/Scene/WorldBuilder.cs`（地图生成）、`EnvironmentCombiner.cs`（合批）、`SceneDesignTuning.cs`（`Tuning/scene_design.json`）、`SceneDesignMode.cs`（`-dev scene`）
+- 场景：`Modules/Scene/README.md` 有完整文件表；三图 `WorldBuilder*.cs`、`SceneDesignTuning.cs` / `SceneLightingPalette.cs`、`SceneLayout*.cs`、`SceneMapSwitcher.cs`、`SceneDesignMode.cs`
 - 共享 UI：`UI/UiKit.cs`、`UI/GameHud.cs`；角色/枪模型工厂：`Art/CharacterFactory.cs`；特效：`Art/FxManager.cs`
 
 ## 常用命令
