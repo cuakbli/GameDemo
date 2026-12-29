@@ -8,7 +8,7 @@
 
 ## 当前模块状态（一句话）
 
-- **Gunsmith · 活跃**：用户 12-29 要求扩配件；先读任务书 `docs/ai/tasks/2026-12-29-gunsmith-accessories.md`。旧 6 配件须保留；先读现状再动手。平台 `枪械微调平台.bat` / `-dev gunsmith-tune`；实战三把 01 款 + 用户 JSON。
+- **Gunsmith · 活跃**：用户 12-29 要求扩配件，**只做三把 01 款**（可删/停用三枪的 8 个废案）；先读任务书 `docs/ai/tasks/2026-12-29-gunsmith-accessories.md`。旧 6 配件须保留；先读现状再动手。平台 `枪械微调平台.bat` / `-dev gunsmith-tune`；实战三把 01 款 + 用户 JSON。
 - **Scene · 暂停**：三图（街道/医院/便利店）、灯光色板/亮度、可移动/复制/旋转的布局编辑已交付；看 `Modules/Scene/README.md` 与 `docs/ai/BUS/2026-12-26-1851-scene-map-arrangement-handoff.md`。
 
 ## 多模块切换

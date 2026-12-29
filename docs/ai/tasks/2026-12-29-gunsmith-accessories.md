@@ -6,6 +6,7 @@
 
 在现有 Gunsmith / 枪匠工坊 / 枪械微调平台上**继续扩展**，不要重做/回退已交付内容（三把 01 款、6 个旧配件、隐藏方块、顶点编辑、调参 JSON）。为手枪 / 步枪 / 霰弹枪补齐下面列出的配件：
 
+- **只做三把实战 01 款**：`pistol_r3_01`、`rifle_r1_01`、`shotgun_r1_01`（variant 0）。下面 64 个“枪 × 配件”条目都只针对这三把 01 款；**不要为 02–09 的另外 8 套废案各再做一遍配件模型**。可选清理见 §3。
 - **必须有可安装的配件、可见的程序化模型和正确的装配位置、可用数值效果、平台可调的视觉**。
 - 每把枪的**槽位集合不同**：手枪有 `握把`、`枪身`，步枪/霰弹有 `侧挂`；不能继续用当前“全局 3 槽 × 2 配件”的目录。
 - **括号内的内容只作为工作规格，不要出现在游戏文本（名称、按钮、描述）里**。例如游戏显示名是 `普通消音器`，不是 `普通消音器(圆形)`；`加长底板` 的说明是加快换弹，但显示名不带括号。数值/功能仍需实现，可在 `EffectText` 里用正常效果文案表达。
@@ -44,6 +45,8 @@
 
 > 清单合计 64 个“枪 × 配件”条目。**旧配件保留另计**，不要求强行塞进以上六类槽位；尤其不要因为手枪新清单没写枪托就把旧 `stabilizer` / `breacher` 从手枪删掉。
 
+> 2026-12-29 用户补充：**配件只用做三把枪的方案 01**；“如有必要，还能删除三把枪的 8 个废案。”所以 64 是单款 × 3 枪的数量，不是 64 × 9 个方案。
+
 ## 2. 当前代码基线（开工时再看最新 README/源码）
 
 - `GunsmithMods.cs`：`GunsmithCatalog.SlotCount = 3`、`SlotNames = { 枪口, 供弹, 枪托 }`、`ModsPerSlot = 2`，三把枪共用一张全局 `Mods[]`。新需求要求**按枪**定义槽位、槽显示名和配件列表。
@@ -53,20 +56,27 @@
 - `Tuning/gunsmith_model_tuning.json` 的键形如 `<枪体键>_acc_<id>`；**不要破坏已有键**。新 id 要稳定、唯一，并写入命名规则；零件的 `PartChinese` 映射要覆盖新配件/新底座。
 - 造型上的特殊约束：**加长套筒**必须让枪口、下挂等挂点随新套筒位置移动，装上的 `枪口补偿器`/`战术手电` 等仍接在正确位置；套筒开窗是减重的造型变化；加长底板加速换弹，等等。未写括号的配件也要有合理的可见效果/数值并显示在 UI。
 
-## 3. 当前工作区注意事项（非常重要）
+## 3. 三把枪的 8 个废案（可选清理，用户已授权）
+
+- 三把枪各有一个 01 款和另外 8 个方案（02–09）；用户明确这些是不用的废案，**允许删除或停用**。这是可选项：如果清理能让按枪槽位/配件 UI 和新配件模型更简单，建议做；如果删除牵连太大，也可以先只把 02–09 在枪匠/微调平台里隐藏或停选，并写清楚。
+- 如果删除/停用：保留 `pistol_r3_01` / `rifle_r1_01` / `shotgun_r1_01` 的 3 把 01 模型及其全部旧调参；`GunsmithModelLibrary` 当前 `BuildRound4` 的 9 款选择/自测计数、`GunsmithDevMode` 的方案 chips、`docs/gunsmith/model_candidates_*.png`、Gunsmith README、`-dev gunsmith -gunsmith-selftest` 的 `variants ... count=9` 期望值、以及任何 02–09 的预览/测试都需一起调整，不能留坏入口。
+- **不要删除用户 `gunsmith_model_tuning.json` 中属于旧方案的键**（文件里可能还有 `pistol_r3_05`、`pistol_r3_02` 等已有调参）；它们最多成为无 UI 的闲置数据。用户 JSON 是用户数据，不删改。
+- 如果只停用而不删除模型代码，也要保证用户只看到可用的 01 款（或者第 01 款是唯一可选），并说明留下了哪些死代码/死 UI 入口待以后清理。
+
+## 4. 当前工作区注意事项（非常重要）
 
 - 开工时 `git status` 本来就会显示 **6 个未提交的 `Tuning/*.json` 用户调参值**（`gunsmith_model_tuning.json`、3 个 `scene_design*.json`、`scene_layout.json` 等）。它们是用户通过平台保存的，**不要 reset / stash / checkout / 覆盖，也不要 `git add -A` 一并提交**。只 `git add` 你本次实际改的源码/文档文件；提交前看 `git diff --cached --name-only`。
 - 当前主分支有一段 Scene 窗口的本地提交（见 `git log`）；按 `GIT_WORKFLOW.md`：先 `git status --short --branch`，再 `git pull --ff-only origin main`；不要回退 Scene 提交。
 - 改共享文件（`Core/GameBootstrap.cs`、`Art/CharacterFactory.cs`、`UI/GameHud.cs` 等）前先在 `docs/ai/BUS/` 写 `contract` 消息（新文件，不改旧消息）。游戏文字、文档按用户偏好保持中文简洁；不写教程。
 
-## 4. 验收（建议的最低集）
+## 5. 验收（建议的最低集）
 
-- 三把枪能分别看到属于自己的新槽位与新配件；**每个清单条目**都有稳定 id、模型、装配锚点、可安装状态；括号外显示名正确，括号字不出现在 UI 文本里。
+- **三把 01 款**能分别看到属于自己的新槽位与新配件；**每个清单条目**都有稳定 id、模型、装配锚点、可安装状态；括号外显示名正确，括号字不出现在 UI 文本里。不要给 02–09 废案生成配件模型；如果清理了废案，所有相关入口/自测/截图要跟着更新。
 - 已安装配件的模型在枪匠预览、枪械微调平台、实战枪上一致；每个新配件底座/主要模型可在平台里选中并保存/重载参数；已有微调 JSON 兼容。
 - 旧 6 配件仍可用、旧效果与旧选择不丢；新配件至少有合理的效果数值与 EffectText（如果系统需要扩展，写明 schema/迁移）。
-- `BuildAndRun.ps1 -NoRun` 成功；`-dev gunsmith -gunsmith-selftest`、`-dev gunsmith-tune -gunsmith-tuner-selftest` 扩展覆盖新目录并过；`-autopilot -showcase -autoquit 30` 三枪仍 `passed=True errors=0`、`tunedOverride=True`。
+- `BuildAndRun.ps1 -NoRun` 成功；`-dev gunsmith -gunsmith-selftest`、`-dev gunsmith-tune -gunsmith-tuner-selftest` 扩展覆盖新目录并过（若删了废案，`variants count=9` 等旧断言要改成现状）；`-autopilot -showcase -autoquit 30` 三枪仍 `passed=True errors=0`、`tunedOverride=True`。
 - 更新 `Modules/Gunsmith/README.md`、相关 `Tuning/README.md`，写一条 BUS 交接，按 `docs/ai/GIT_WORKFLOW.md` commit + push。若本轮只完成一个切片，在 BUS/README 明确“已做 / 未做 / 下一步”。
 
-## 5. 范围外
+## 6. 范围外
 
 - 不做 Scene 模块内部修改；不改 `Tuning/combat.json` 的用户基础数值来“凑”效果；不覆盖用户已调模型的 JSON；不删除/回退旧 Gunsmith 功能（三把 01 实战、隐藏方块、顶点编辑、保存/重载）。

@@ -67,7 +67,7 @@
 
 ## 5. 当前模块状态（12-29）
 
-- **Gunsmith · 活跃**：可用；枪匠工坊 + 枪械微调平台；3 枪 × 9 候选模型库；实战已接三把 01 款及用户当前的 `gunsmith_model_tuning.json`；旧 6 配件与隐藏方块/顶点编辑已就绪。**用户 12-29 要求在现有基础上扩展三把枪的配件体系（按枪槽位、64 个条目）**，任务书：`docs/ai/tasks/2026-12-29-gunsmith-accessories.md`；旧 6 配件必须保留，详见任务书。
+- **Gunsmith · 活跃**：可用；枪匠工坊 + 枪械微调平台；3 枪 × 9 候选模型库；实战已接三把 01 款及用户当前的 `gunsmith_model_tuning.json`；旧 6 配件与隐藏方块/顶点编辑已就绪。**用户 12-29 要求在现有基础上扩展三把枪的配件体系（按枪槽位、64 个条目），只做三把 01 款，不乘 8 套废案**；用户也允许删除/停用三把枪的 8 个废案（可选清理）。任务书：`docs/ai/tasks/2026-12-29-gunsmith-accessories.md`；旧 6 配件必须保留，详见任务书。
 - **Scene · 暂停**：12-25 建立模块（`WorldBuilder`/`EnvironmentCombiner` 搬到 `Assets/Scripts/Modules/Scene`，namespace `Emberline.SceneModule`）；12-26 已扩展为街道 / 医院 / 便利店三图、三图独立 `scene_design*.json` 灯光色板/亮度与 `scene_layout*.json` 可移动/复制/旋转/删除副本的布局编辑，设计台有缩放/平移/全景/切图。最新交接：`docs/ai/BUS/2026-12-26-1851-scene-map-arrangement-handoff.md`；下一步未定，不抢 Gunsmith。
 - 共享/核心：`Core/GameBootstrap.cs` 负责组装和 `-dev` 路由；`Gameplay/*`、`Art/CharacterFactory.cs`、`Art/FxManager.cs`、`UI/GameHud.cs` 仍属共享区，不归单一模块。
 
