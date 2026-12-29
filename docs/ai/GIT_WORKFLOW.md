@@ -29,7 +29,7 @@
 ## 连接/代理（本机）
 
 - Git for Windows 2.56.1.2；新 shell 里有 `git`，旧进程用 `C:\Program Files\Git\cmd\git.exe`。
-- 本机经 Windows 系统代理上网，repo-local 已配置 `http.proxy` 与 `https.proxy` = `http://127.0.0.1:10810`。若 push/ls-remote 报 `Failed to connect to github.com:443`，看 `HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings` 的 `ProxyServer`，把本仓库这两个 local config 改成同样地址；**不要修改系统代理设置**。不要用密码认证，Credential Manager 已授权。
+- 2026-12-29：Windows 系统代理关闭（`ProxyEnable=0`），repo-local `http.proxy`/`https.proxy` 已清除，Git 直连 push 成功。不要假设固定代理端口一直有效。若 push/ls-remote 报 `Failed to connect to github.com:443`：看 `HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings` 的 `ProxyEnable`/`ProxyServer`；若系统代理开启，再把本仓库这两个 local config 设成该地址（或临时 `git -c http.proxy=... -c https.proxy=... push`），若代理关闭则清掉 local config 走直连。**不要修改系统代理设置**。不要用密码认证，Credential Manager 已授权。
 
 ## 回滚
 
