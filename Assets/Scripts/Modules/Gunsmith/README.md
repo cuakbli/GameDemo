@@ -59,7 +59,7 @@
 ## 验证（当前期望）
 
 - `-dev gunsmith -gunsmith-selftest`：`catalog pistol=18 rifle=26 shotgun=20 total=64 variants=1`；`slideLong muzzle=True underFollows=True muzzleAccessoryFollows=True deltaZ=0.11`；三枪 `preview weapon=... weaponRoots=1 children=4`；`variants weapon=Pistol/Rifle/Shotgun count=1`；`variants restored ... preview weaponRoots=1`。旧 PlayerPrefs 选择会在日志的 restored 行体现（例如本机旧存档步枪槽 0/1/2 = 0/3/4 时 aim 为改装后值）。
-- `-dev gunsmith-tune -gunsmith-tuner-selftest`：`tuner_01..06` + `tuner_new_01..09` 截图；日志 `vertexEdit=True mode=1 vertex=6`、`accessory=compensator parts=5 anchor=True root=True`、`hiddenPart=True listed=True`、`catalog ... total=64 entries=75 models=75 anchors=75 namesOk=True effects=75/75 legacyValid=True crossGunRejected=True`、`slideLong muzzleShifted=True deltaZ=0.11`、`saveRoundtrip=True saved=True paths=2`、`tuning restored original files=True`（按字节还原原 JSON）。
+- `-dev gunsmith-tune -gunsmith-tuner-selftest`：`tuner_01..06` + `tuner_new_01..09` 截图；日志 `legacyPrefs checked=... valid=...`、`vertexEdit=True mode=1 vertex=6`、`accessory=compensator parts=5 anchor=True root=True`、`hiddenPart=True listed=True`、`catalog ... total=64 entries=75 models=75 anchors=75 namesOk=True effects=75/75 legacyValid=True crossGunRejected=True`、`slideLong muzzleShifted=True deltaZ=0.11`、`saveRoundtrip=True saved=True paths=2`、`legacyJsonKept=True`（保存时旧方案/旧配件键不丢）、`tuning restored original files=True`（按字节还原原 JSON）。
 - `-autopilot -showcase -autoquit 30`：`DONE passed=True errors=0`，三把 `[GameplayModel] ... tunedOverride=True`。
 
 ## 文件

@@ -1048,6 +1048,18 @@ namespace Emberline.Gunsmith
                 : selfTestShotDir;
             Directory.CreateDirectory(dir);
             Debug.Log("[GunsmithTunerSelftest] dir=" + dir + " parts=" + TunePartNames().Count + " load=" + GunModelTuning.LoadedFrom);
+            int prefChecked = 0, prefValid = 0;
+            for (int w = 0; w < GunsmithService.WeaponCount; w++)
+            {
+                for (int s = 0; s < 3; s++)
+                {
+                    int pv = PlayerPrefs.GetInt(GunsmithService.PrefPrefix + w + "_" + s, -2);
+                    if (pv == -2) continue;
+                    prefChecked++;
+                    if (pv == -1 || GunsmithCatalog.IsValidModForSlot(pv, w, s)) prefValid++;
+                }
+            }
+            Debug.Log("[GunsmithTunerSelftest] legacyPrefs checked=" + prefChecked + " valid=" + prefValid);
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "tuner_01_pistol.png"));
             yield return new WaitForEndOfFrame();
             yield return new WaitForSecondsRealtime(0.20f);
@@ -1219,6 +1231,16 @@ namespace Emberline.Gunsmith
             GunPartTune afterPart = GunModelTuning.FindPart(after, "Trigger");
             bool roundtrip = saved && afterPart != null && Mathf.Abs(afterPart.pos.x - (before.x + 0.012f)) < 1e-4f;
             Debug.Log("[GunsmithTunerSelftest] saveRoundtrip=" + roundtrip + " saved=" + saved + " paths=" + paths.Length);
+            bool legacyJsonKept = true;
+            for (int i = 0; i < paths.Length; i++)
+            {
+                string original = backup[i] ?? "";
+                string written = File.Exists(paths[i]) ? File.ReadAllText(paths[i]) : "";
+                string[] keepIds = { "pistol_r3_05", "pistol_r3_02", "shotgun_r1_01_acc_extmag" };
+                for (int k = 0; k < keepIds.Length; k++)
+                    if (original.Contains("\"" + keepIds[k] + "\"") && !written.Contains("\"" + keepIds[k] + "\"")) legacyJsonKept = false;
+            }
+            Debug.Log("[GunsmithTunerSelftest] legacyJsonKept=" + legacyJsonKept);
             for (int i = 0; i < paths.Length; i++)
             {
                 if (backup[i] != null) File.WriteAllText(paths[i], backup[i]);

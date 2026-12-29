@@ -30,8 +30,8 @@
 
 ## 参考图（先看这些，勿重扫全部截图）
 
-- 当前枪械 27 套基线总览：`docs/gunsmith/model_candidates_{pistol,rifle,shotgun}.png`
-- 平台界面/调参：`docs/gunsmith/tuner_preview_*.png`、`tuner_accessory_compensator.png`、`tuner_hidden_part.png`、`tuner_vertex_frustum.png`
+- 当前枪械三把 01 款基线总览：`docs/gunsmith/model_candidates_{pistol,rifle,shotgun}.png`
+- 平台界面/调参：`docs/gunsmith/tuner_preview_*.png`、`tuner_accessory_compensator.png`、`tuner_hidden_part.png`、`tuner_vertex_frustum.png`；新配件截图在 `Build/GunsmithTunerSelfTest/tuner_new_*.png`（自测产物，可按需复跑）
 - 实战主菜单：`docs/gunsmith/gameplay_tuned_mainmenu.png`；Showcase 抽样：`Build/ValidationGameplayModels/*.png`
 - 场景设计台 / 地图选择：`docs/scene/scene_design_preview.png`、`scene_design_live_preview.png`、`scene_design_hospital.png`、`scene_design_store.png`、`scene_layout_edit.png`（复制+移动+旋转高亮）、`scene_whole_map.png`（全景）、`scene_details_street/hospital/store.png`（写实道具近景）、`scene_details_street_cars.png`（新车型近景）、`scene_tidy_hospital_saved.png` / `scene_tidy_store_saved.png`（当前保存布局的院区/杂志架整理）、`map_select_mainmenu.png`
 
