@@ -19,8 +19,9 @@
 - `models[]` 每项：`id`（枪体 `pistol_r3_01` / `rifle_r1_01` / `shotgun_r1_01` 等；配件 `<枪体键>_acc_<id>`）、`scale`（整体倍率）、`parts[]`。
 - `parts[]`：`name`（英文零件名，中文名仅 UI 显示）、`pos`（米，增量）、`rot`（度，增量）、`scale`（倍率）、`color`（`#RRGGBB`）、`vertexEdit` + `verts`（8 个局部网格坐标，Cube 默认 ±0.5；平台按厘米显示）、`hidden`（删除/隐藏方块）。
 - 缺省 id / 缺字段 = 基准；`hidden:true` 不渲染且不进预览包围盒；颜色用 MaterialPropertyBlock。
-- **实战当前只用三把 01 款**：`pistol_r3_01` / `rifle_r1_01` / `shotgun_r1_01`（variant 0），`CharacterFactory.BuildWeapon` 里 `GunsmithModelLibrary.Build(id,0,root)` → `GunModelTuning.Apply`。其它候选只用于枪匠/微调预览。
-- 配件只装配到枪匠槽位后在实战出现；`GunsmithVisuals.Apply` 会按 `variant=0` 叠加 `*_acc_*` 键；标准枪匠预览用当前 variant。
+- **只保留三把 01 款**：`pistol_r3_01` / `rifle_r1_01` / `shotgun_r1_01`（variant 0），`GunsmithModelLibrary.VariantsPerGun=1`，02–09 已停用不可选；`CharacterFactory.BuildWeapon` 里 `GunsmithModelLibrary.Build(id,0,root)` → `GunModelTuning.Apply`。旧方案（如 `pistol_r3_05` / `pistol_r3_02`）的已有 JSON 键原样保留为闲置数据。
+- 配件键 `<枪体键>_acc_<id>`；旧 6 件 ID（`compensator` / `flashhider` / `extmag` / `speedloader` / `stabilizer` / `breacher`）与旧键全部保留；新配件 ID 带枪名前缀（如 `pistol_slide_long`、`rifle_scope`、`shotgun_bullpup`）。配件只装配到枪匠对应槽位后在实战出现；`GunsmithVisuals.Apply` 会按 `variant=0` 叠加 `*_acc_*` 键。
+- 枪匠按枪定义槽位：手枪 `枪口/供弹/握把/瞄准器/枪身/下挂` + 经典枪托兼容槽；步枪/霰弹枪 `枪口/供弹/枪托/瞄准器/侧挂/下挂`。旧槽位下标 0/1/2 和旧 PlayerPrefs 键 `EmberlineGunsmith_v1_<weapon>_<slot>` 继续有效，新槽从 3 起。
 - 平台保存同时写 `Build/Windows/Tuning/` 与工程根 `Tuning/`；`重新载入磁盘` 放弃未保存改动。
 
 ## `scene_design*.json`

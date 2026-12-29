@@ -19,6 +19,8 @@ namespace Emberline.Gunsmith
         GameHud _hud;
 
         int selectedWeapon = 1;
+        int workshopSlot = 0;
+        int tuneTargetSlot = 0;
         int[] modelVariant = new int[3];
         float uiScale = 1f;
         float viewW = 1920f;
@@ -51,9 +53,6 @@ namespace Emberline.Gunsmith
         int tuneVertexIndex = 0;
         string tuneEditKey = null;
         string tuneEditText = "";
-        static readonly string[] TuneAccessoryIds = { "", "compensator", "flashhider", "extmag", "speedloader", "stabilizer", "breacher" };
-        static readonly string[] TuneAccessoryNames = { "枪体", "补偿器", "消焰器", "扩容弹匣", "快拔套", "稳定枪托", "冲击护木" };
-
         /// <summary>从主菜单或命令行打开；可在同一会话内重复打开。</summary>
         public static void Open(GameManager gm, GameHud hud, string[] args = null)
         {
@@ -78,6 +77,8 @@ namespace Emberline.Gunsmith
             gm = gameManager;
             _hud = hud;
             selectedWeapon = 1;
+            workshopSlot = 0;
+            tuneTargetSlot = 0;
             if (modelVariant == null || modelVariant.Length != GunsmithService.WeaponCount) modelVariant = new int[GunsmithService.WeaponCount];
             for (int i = 0; i < modelVariant.Length; i++)
                 modelVariant[i] = Mathf.Clamp(PlayerPrefs.GetInt("EmberlineGunsmithModel_v1_" + i, 0), 0, GunsmithModelLibrary.VariantsPerGun - 1);
@@ -175,9 +176,24 @@ namespace Emberline.Gunsmith
             if (index < 0 || index >= GunsmithService.WeaponCount) return;
             if (selectedWeapon == index) return;
             selectedWeapon = index;
+            EnsureSlotState();
             ShowPreview(selectedWeapon);
             if (tuneMode) { tunePartName = ""; tuneColorDraft = null; tuneLastSelection = ""; ClearTuneInput(); }
             if (gm != null && gm.Audio != null) gm.Audio.PlayUiClick();
+        }
+
+        void EnsureSlotState()
+        {
+            WeaponId id = (WeaponId)selectedWeapon;
+            GunSlotDef[] slots = GunsmithCatalog.SlotsFor(id);
+            if (GunsmithCatalog.GetSlot(id, workshopSlot) == null) workshopSlot = slots[0].Index;
+            if (GunsmithCatalog.GetSlot(id, tuneTargetSlot) == null) tuneTargetSlot = slots[0].Index;
+            if (!string.IsNullOrEmpty(tuneAccessoryId))
+            {
+                int slot = GunsmithCatalog.SlotOfMod(id, tuneAccessoryId);
+                if (slot < 0) tuneAccessoryId = "";
+                else tuneTargetSlot = slot;
+            }
         }
 
         void EnterTuner()
@@ -188,6 +204,7 @@ namespace Emberline.Gunsmith
             tuneYaw = 24f;
             tunePartName = "";
             tuneAccessoryId = "";
+            EnsureSlotState();
             tuneColorDraft = null;
             tuneLastSelection = "";
             tuneStatus = "";
@@ -207,6 +224,7 @@ namespace Emberline.Gunsmith
             tuneAutoRotate = false;
             tunePartName = "";
             tuneAccessoryId = "";
+            EnsureSlotState();
             tuneColorDraft = null;
             tuneLastSelection = "";
             tuneYaw = 24f;
@@ -323,8 +341,8 @@ namespace Emberline.Gunsmith
             // 标题
             UiKit.Solid(new Rect(96f, 54f, 8f, 26f), UiKit.Accent);
             UiKit.Label(new Rect(114f, 42f, 900f, 48f), "枪匠工坊", 42, UiKit.TextColor, TextAnchor.MiddleLeft, true);
-            UiKit.Label(new Rect(126f, 94f, 900f, 24f), "GUNSMITH BENCH  //  9 套候选模型 · 三槽位改装 · 立即生效", 15, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(126f, 120f, 1400f, 22f), "当前为 0.0.5 原型：每把枪 9 套候选模型仅用于评审；配件会改数值并改外观；试枪进入正常对局。", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(126f, 94f, 1100f, 24f), "GUNSMITH BENCH  //  三把 01 款 · 按枪槽位配件目录 · 立即生效", 15, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(126f, 120f, 1500f, 22f), "当前为 0.0.5：02–09 废案已停用，每把枪只保留 01 款；每把枪的槽位和配件目录不同，旧 6 件保留在原槽位。", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
             UiKit.Label(new Rect(viewW - 480f, 54f, 380f, 28f), "EMBERSMITH / DEV WORKBENCH", 14, UiKit.Muted, TextAnchor.MiddleRight, false, false);
 
             // 枪械 tabs
@@ -334,23 +352,14 @@ namespace Emberline.Gunsmith
                 WeaponDef d = WeaponDefs.All[i];
                 Rect r = new Rect(96f + i * (tabW + 18f), tabY, tabW, tabH);
                 string label = (i + 1) + "  " + d.Name;
-                if (GUI.Button(r, label, i == selectedWeapon ? tabOnStyle : tabOffStyle))
-                {
-                    if (selectedWeapon != i)
-                    {
-                        selectedWeapon = i;
-                        if (gm.Audio != null) gm.Audio.PlayUiClick();
-                    }
-                }
+                if (GUI.Button(r, label, i == selectedWeapon ? tabOnStyle : tabOffStyle)) SelectWeapon(i);
             }
 
             // 左：武器 / 数值对比
             Rect left = new Rect(96f, 228f, 600f, 678f);
             UiKit.PanelOutlined(left, new Color(0.035f, 0.06f, 0.062f, 0.93f), UiKit.Alpha(UiKit.Line, 0.9f), 16, 1.5f);
             UiKit.Label(new Rect(132f, 242f, 400f, 24f), "当前枪械 / CURRENT WEAPON", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(350f, 244f, 190f, 22f), "方案 " + (variant + 1).ToString("00") + " / 09", 13, UiKit.Accent, TextAnchor.MiddleRight, false, false);
-            if (GUI.Button(new Rect(548f, 240f, 52f, 28f), "<", tinyStyle)) CycleModelVariant(-1);
-            if (GUI.Button(new Rect(606f, 240f, 58f, 28f), ">", tinyStyle)) CycleModelVariant(1);
+            UiKit.Label(new Rect(350f, 244f, 290f, 22f), "方案 " + (variant + 1).ToString("00") + " / " + GunsmithModelLibrary.VariantsPerGun.ToString("00") + "（唯一可选）", 13, UiKit.Accent, TextAnchor.MiddleRight, false, false);
             variant = modelVariant[selectedWeapon];
             string variantName = GunsmithModelLibrary.GetName(id, variant);
             string variantNote = GunsmithModelLibrary.GetNote(id, variant);
@@ -365,7 +374,7 @@ namespace Emberline.Gunsmith
             }
             UiKit.Label(new Rect(134f, 398f, 520f, 44f), def.Name, 34, UiKit.TextColor, TextAnchor.MiddleLeft, true, false);
             UiKit.Label(new Rect(136f, 440f, 520f, 26f), def.Code + "   ·   " + def.Tagline, 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(136f, 466f, 530f, 24f), "设计 " + (variant + 1).ToString("00") + "/09  ·  " + variantName + "  —  " + variantNote, 14, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(136f, 466f, 530f, 24f), "设计 " + (variant + 1).ToString("00") + "  ·  " + variantName + "  —  " + variantNote, 14, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
             UiKit.Solid(new Rect(132f, 494f, 528f, 1.5f), UiKit.Alpha(UiKit.Line, 0.8f));
             UiKit.Label(new Rect(132f, 502f, 400f, 24f), "数值预览 / STATS", 15, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
 
@@ -380,7 +389,7 @@ namespace Emberline.Gunsmith
             DrawStatRow(rowY, "散布回复", Number(baseDef.BloomRecover, "0.##") + "/s", Number(def.BloomRecover, "0.##") + "/s", baseDef.BloomRecover != def.BloomRecover); rowY += 34f;
             DrawStatRow(rowY, "基础击退", Number(baseDef.Knockback, "0.##") + "m", Number(def.Knockback, "0.##") + "m", baseDef.Knockback != def.Knockback);
             UiKit.Label(new Rect(132f, 838f, 530f, 24f), "灰字为改装前，高亮为当前生效值。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(132f, 864f, 530f, 24f), "候选模型仅用于枪匠评审；实战枪模仍为基础模型。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(132f, 864f, 530f, 24f), "实战枪模使用同一方案 01 与同一份模型调参。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
 
             // 右：改装槽
             Rect right = new Rect(720f, 228f, 1104f, 678f);
@@ -388,34 +397,55 @@ namespace Emberline.Gunsmith
             UiKit.Label(new Rect(752f, 242f, 500f, 28f), "改装槽 / MOD SLOTS", 20, UiKit.Accent, TextAnchor.MiddleLeft, true, false);
             UiKit.Label(new Rect(1190f, 246f, 606f, 24f), "点击安装；再次点击已安装的配件可卸下。", 15, UiKit.Muted, TextAnchor.MiddleRight, false, false);
 
-            for (int slot = 0; slot < GunsmithService.SlotCount; slot++)
+            GunSlotDef[] slots = GunsmithCatalog.SlotsFor(id);
+            if (GunsmithCatalog.GetSlot(id, workshopSlot) == null) workshopSlot = slots[0].Index;
+            float slotGap = 6f;
+            float slotW = (1068f - (slots.Length - 1) * slotGap) / slots.Length;
+            for (int i = 0; i < slots.Length; i++)
             {
-                float slotY = 290f + slot * 168f;
-                UiKit.Label(new Rect(752f, slotY + 16f, 130f, 34f), GunsmithCatalog.SlotNames[slot], 24, UiKit.TextColor, TextAnchor.MiddleLeft, true, false);
-                UiKit.Label(new Rect(752f, slotY + 52f, 130f, 22f), "SLOT 0" + (slot + 1), 13, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-
-                int[] mods = GunsmithCatalog.ModsForSlot(slot);
-                for (int j = 0; j < mods.Length; j++)
+                GunSlotDef sd = slots[i];
+                bool hasInstalled = GunsmithService.GetSelection(selectedWeapon, sd.Index) >= 0;
+                string slabel = (hasInstalled ? "● " : "") + sd.Name;
+                if (GUI.Button(new Rect(752f + i * (slotW + slotGap), 282f, slotW, 34f), slabel, sd.Index == workshopSlot ? tunePartOnStyle : tunePartOffStyle))
                 {
-                    int modIndex = mods[j];
-                    GunModDef mod = GunsmithCatalog.Mods[modIndex];
-                    bool installed = GunsmithService.GetSelection(selectedWeapon, slot) == modIndex;
-                    Rect card = new Rect(900f + j * 440f, slotY, 420f, 116f);
-                    if (GUI.Button(card, GUIContent.none, installed ? modOnStyle : modOffStyle))
+                    if (workshopSlot != sd.Index)
                     {
-                        GunsmithService.SetMod(selectedWeapon, slot, installed ? -1 : modIndex);
-                        RebuildPreviewForLoadout();
+                        workshopSlot = sd.Index;
                         if (gm.Audio != null) gm.Audio.PlayUiClick();
                     }
-                    UiKit.Label(new Rect(card.x + 20f, card.y + 12f, card.width - 110f, 30f), mod.Name, 21, installed ? UiKit.Accent : UiKit.TextColor, TextAnchor.MiddleLeft, true, false);
-                    if (installed) UiKit.Label(new Rect(card.x + card.width - 96f, card.y + 16f, 76f, 24f), "已安装", 13, UiKit.Accent, TextAnchor.MiddleRight, true, false);
-                    UiKit.Label(new Rect(card.x + 20f, card.y + 46f, card.width - 40f, 22f), mod.Summary, 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-                    UiKit.Label(new Rect(card.x + 20f, card.y + 72f, card.width - 40f, 24f), mod.EffectText, 15, installed ? UiKit.Accent : UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
                 }
             }
+            GunSlotDef currentSlot = GunsmithCatalog.GetSlot(id, workshopSlot);
+            int[] mods = GunsmithCatalog.ModsForSlot(selectedWeapon, workshopSlot);
+            UiKit.Label(new Rect(752f, 322f, 1040f, 24f), "当前槽位：" + (currentSlot != null ? currentSlot.Name : "") + "  ·  可选 " + mods.Length + " 件（按枪目录）", 14, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
+            float cardGap = 8f;
+            float cardW = (1068f - cardGap) / 2f;
+            float cardH = 116f;
+            float cardY0 = 350f;
+            for (int j = 0; j < mods.Length; j++)
+            {
+                int modIndex = mods[j];
+                GunModDef mod = GunsmithCatalog.Mods[modIndex];
+                bool installed = GunsmithService.GetSelection(selectedWeapon, workshopSlot) == modIndex;
+                int col = j % 2;
+                int row = j / 2;
+                Rect card = new Rect(752f + col * (cardW + cardGap), cardY0 + row * (cardH + 8f), cardW, cardH);
+                if (GUI.Button(card, GUIContent.none, installed ? modOnStyle : modOffStyle))
+                {
+                    GunsmithService.SetMod(selectedWeapon, workshopSlot, installed ? -1 : modIndex);
+                    RebuildPreviewForLoadout();
+                    if (gm.Audio != null) gm.Audio.PlayUiClick();
+                }
+                UiKit.Label(new Rect(card.x + 18f, card.y + 8f, card.width - 120f, 30f), mod.Name, 20, installed ? UiKit.Accent : UiKit.TextColor, TextAnchor.MiddleLeft, true, false);
+                if (installed) UiKit.Label(new Rect(card.x + card.width - 96f, card.y + 12f, 78f, 24f), "已安装", 13, UiKit.Accent, TextAnchor.MiddleRight, true, false);
+                UiKit.Label(new Rect(card.x + 18f, card.y + 40f, card.width - 36f, 22f), mod.Summary, 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+                UiKit.Label(new Rect(card.x + 18f, card.y + 66f, card.width - 36f, 24f), mod.EffectText, 14, installed ? UiKit.Accent : UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
+                if (mod.Legacy && (mod.NewListMask & (1 << selectedWeapon)) == 0)
+                    UiKit.Label(new Rect(card.x + 18f, card.y + 90f, card.width - 36f, 20f), "旧件兼容 · 保留原效果与旧调参键", 12, UiKit.Amber, TextAnchor.MiddleLeft, false, false);
+            }
 
-            UiKit.Label(new Rect(752f, 824f, 1030f, 28f), "原型范围：3 个槽位 × 2 个二选一配件；数值写回 WeaponDefs.All，持久化到 PlayerPrefs。", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(752f, 856f, 1030f, 28f), "伤害 / 枪口视觉之外，其它枪械数值来自 Tuning/combat.json；本模块不改 JSON。", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(752f, 854f, 1050f, 26f), "按枪槽位：手枪有握把/枪身/下挂，步枪与霰弹枪有侧挂/下挂；数值写回 WeaponDefs.All，持久化到 PlayerPrefs。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(752f, 878f, 1050f, 26f), "旧 6 件保留在原槽位与旧键 EmberlineGunsmith_v1_<枪>_<槽>；其它枪械数值来自 Tuning/combat.json，本模块不改 JSON。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
 
             // 底部按钮
             if (GUI.Button(new Rect(96f, 930f, 260f, 56f), "重置本枪改装", secondaryStyle))
@@ -429,7 +459,7 @@ namespace Emberline.Gunsmith
             UiKit.Label(new Rect(636f, 942f, 740f, 28f), "改装已实时应用到武器实例；试枪会开始正常对局（1 / 2 / 3 选枪）。", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
             if (GUI.Button(new Rect(1500f, 930f, 324f, 56f), "试枪 · 开始对局 →", primaryStyle)) action = 2;
 
-            UiKit.Label(new Rect(96f, 1018f, 1630f, 24f), "ESC 返回主菜单  ·  1 / 2 / 3 选择枪械  ·  Q / E 或 < > 切换候选模型  ·  点击配件安装或卸下  ·  每次修改立即生效", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(96f, 1018f, 1630f, 24f), "ESC 返回主菜单  ·  1 / 2 / 3 选择枪械  ·  先点槽位再点配件安装/卸下  ·  M 进入微调平台  ·  每次修改立即生效", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
         }
 
         // ---------------------------------------------------------------------
@@ -443,11 +473,9 @@ namespace Emberline.Gunsmith
             return attachments.Find(GunsmithVisuals.ModRootPrefix + tuneAccessoryId);
         }
 
-        static string TuneAccessoryName(string accessoryId)
+        string TuneAccessoryName(string accessoryId)
         {
-            for (int i = 0; i < TuneAccessoryIds.Length; i++)
-                if (TuneAccessoryIds[i] == accessoryId) return TuneAccessoryNames[i];
-            return accessoryId;
+            return GunsmithCatalog.ModName((WeaponId)selectedWeapon, accessoryId);
         }
 
         List<string> TunePartNames()
@@ -605,6 +633,7 @@ namespace Emberline.Gunsmith
         {
             WeaponId id = (WeaponId)selectedWeapon;
             int variant = modelVariant[selectedWeapon];
+            EnsureSlotState();
             string bodyKey = GunModelTuning.Key(id, variant);
             string key = string.IsNullOrEmpty(tuneAccessoryId) ? bodyKey : GunModelTuning.AccessoryKey(id, variant, tuneAccessoryId);
             string sel = key + ":" + variant + ":" + tuneAccessoryId;
@@ -628,7 +657,7 @@ namespace Emberline.Gunsmith
             UiKit.Solid(new Rect(96f, 54f, 8f, 26f), UiKit.Accent);
             UiKit.Label(new Rect(114f, 42f, 1100f, 48f), "枪械微调平台", 42, UiKit.TextColor, TextAnchor.MiddleLeft, true);
             UiKit.Label(new Rect(126f, 94f, 1500f, 24f), "GUNSMITH MODEL TUNER  //  参数外部化 · 实时预览 · 保存到 Tuning/gunsmith_model_tuning.json", 15, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(126f, 120f, 1650f, 22f), "基准集：第三轮手枪 9 款 · 第一轮步枪 9 款 · 第一轮霰弹枪 9 款（握把后倾已保留）。三把 01 款的微调已接入实战；其余候选只影响预览。", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(126f, 120f, 1650f, 22f), "基准集：三把 01 款（02–09 废案停用不可选）。每把枪按自己的槽位选择配件；旧 6 件的旧键与旧调参保留。", 15, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
             UiKit.Label(new Rect(viewW - 480f, 54f, 380f, 28f), "MODEL TUNER / DEV WORKBENCH", 14, UiKit.Muted, TextAnchor.MiddleRight, false, false);
 
             // 品类 tabs
@@ -641,21 +670,25 @@ namespace Emberline.Gunsmith
                     if (selectedWeapon != i)
                     {
                         selectedWeapon = i;
+                        tuneAccessoryId = "";
+                        tuneTargetSlot = 0;
                         tunePartName = "";
                         tuneColorDraft = null;
                         tuneLastSelection = "";
                         tuneEditMode = 0;
                         tuneVertexIndex = 0;
                         ClearTuneInput();
+                        EnsureSlotState();
                         ShowPreview(i);
                         if (gm != null && gm.Audio != null) gm.Audio.PlayUiClick();
                     }
                 }
             }
 
-            // 9 个方案 chips
+            // 方案 chips（当前只保留 01）
             float chipGap = 10f;
-            float chipW = (viewW - 192f - chipGap * 8f) / 9f;
+            int variantCount = GunsmithModelLibrary.VariantsPerGun;
+            float chipW = Mathf.Min(360f, (viewW - 192f - chipGap * (variantCount - 1)) / Mathf.Max(1, variantCount));
             for (int i = 0; i < GunsmithModelLibrary.VariantsPerGun; i++)
             {
                 string label = (i + 1).ToString("00") + "  " + GunsmithModelLibrary.GetName(id, i);
@@ -704,14 +737,66 @@ namespace Emberline.Gunsmith
             UiKit.Label(new Rect(116f, 682f, 790f, 24f), "修改先留在内存，点「保存并应用」才写入 JSON；ESC 退出前请保存。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
             UiKit.Label(new Rect(116f, 716f, 790f, 26f), "JSON: Tuning/" + GunModelTuning.FileName + "  ·  schema " + 1, 14, UiKit.Alpha(UiKit.Muted, 0.8f), TextAnchor.MiddleLeft, false, false);
 
-            // 编辑对象：枪体 / 六个配件
-            UiKit.Label(new Rect(116f, 748f, 790f, 24f), "编辑对象 / TARGET：枪体或配件（配件跟随当前方案号，实战读取 01 款）", 15, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
-            float targetW = (808f - 6f * 8f) / 7f;
-            for (int i = 0; i < TuneAccessoryIds.Length; i++)
+            // 编辑对象：枪体 / 当前枪按槽位分组的配件
+            UiKit.Label(new Rect(116f, 736f, 800f, 24f), "编辑对象 / TARGET：先选槽位再选配件；当前枪只显示自己的配件目录", 15, UiKit.Accent, TextAnchor.MiddleLeft, false, false);
+            GunSlotDef[] tuneSlots = GunsmithCatalog.SlotsFor(id);
+            if (GunsmithCatalog.GetSlot(id, tuneTargetSlot) == null) tuneTargetSlot = tuneSlots[0].Index;
+            if (!string.IsNullOrEmpty(tuneAccessoryId))
             {
-                string aid = TuneAccessoryIds[i];
+                int aidSlot = GunsmithCatalog.SlotOfMod(id, tuneAccessoryId);
+                if (aidSlot < 0) tuneAccessoryId = "";
+                else tuneTargetSlot = aidSlot;
+            }
+            float sGap = 6f;
+            int chipCount = tuneSlots.Length + 1;
+            float sW = (808f - (chipCount - 1) * sGap) / chipCount;
+            if (GUI.Button(new Rect(116f, 765f, sW, 30f), "枪体", string.IsNullOrEmpty(tuneAccessoryId) ? tuneChipOnStyle : tuneChipOffStyle))
+            {
+                if (!string.IsNullOrEmpty(tuneAccessoryId))
+                {
+                    tuneAccessoryId = "";
+                    tunePartName = "";
+                    tuneColorDraft = null;
+                    tuneVertexIndex = 0;
+                    tuneEditMode = 0;
+                    tuneLastSelection = "";
+                    ClearTuneInput();
+                    ShowPreview(selectedWeapon);
+                    if (gm != null && gm.Audio != null) gm.Audio.PlayUiClick();
+                }
+            }
+            for (int i = 0; i < tuneSlots.Length; i++)
+            {
+                GunSlotDef sd = tuneSlots[i];
+                bool slotActive = tuneTargetSlot == sd.Index;
+                if (GUI.Button(new Rect(116f + (i + 1) * (sW + sGap), 765f, sW, 30f), sd.Name, slotActive ? tuneChipOnStyle : tuneChipOffStyle))
+                {
+                    if (tuneTargetSlot != sd.Index || !string.IsNullOrEmpty(tuneAccessoryId))
+                    {
+                        tuneTargetSlot = sd.Index;
+                        tuneAccessoryId = "";
+                        tunePartName = "";
+                        tuneColorDraft = null;
+                        tuneVertexIndex = 0;
+                        tuneEditMode = 0;
+                        tuneLastSelection = "";
+                        ClearTuneInput();
+                        ShowPreview(selectedWeapon);
+                        if (gm != null && gm.Audio != null) gm.Audio.PlayUiClick();
+                    }
+                }
+            }
+            int[] targetMods = GunsmithCatalog.ModsForSlot(selectedWeapon, tuneTargetSlot);
+            float aGap = 6f;
+            float aW = (808f - 3f * aGap) / 4f;
+            for (int i = 0; i < targetMods.Length; i++)
+            {
+                int mi = targetMods[i];
+                string aid = GunsmithCatalog.Mods[mi].Id;
                 bool selectedTarget = tuneAccessoryId == aid;
-                if (GUI.Button(new Rect(116f + i * (targetW + 8f), 780f, targetW, 36f), TuneAccessoryNames[i], selectedTarget ? tuneChipOnStyle : tuneChipOffStyle))
+                int col = i % 4;
+                int row = i / 4;
+                if (GUI.Button(new Rect(116f + col * (aW + aGap), 801f + row * 38f, aW, 32f), GunsmithCatalog.Mods[mi].Name, selectedTarget ? tuneChipOnStyle : tuneChipOffStyle))
                 {
                     if (!selectedTarget)
                     {
@@ -728,9 +813,8 @@ namespace Emberline.Gunsmith
                 }
             }
             string targetName = string.IsNullOrEmpty(tuneAccessoryId) ? "枪体" : ("配件 · " + TuneAccessoryName(tuneAccessoryId));
-            UiKit.Label(new Rect(116f, 828f, 800f, 24f), "当前编辑：" + targetName + "   ·   键：" + key, 14, UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(116f, 854f, 800f, 24f), "配件与枪体冲突时，先在「枪体」里选中要移除的方块，再用右栏「删除/隐藏此方块」。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(116f, 880f, 800f, 24f), "已隐藏零件仍会留在列表中并标记 [隐]；再次选中它点「恢复显示此方块」即可。", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(116f, 858f, 800f, 22f), "当前编辑：" + targetName + "   ·   键：" + key, 13, UiKit.TextColor, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(116f, 883f, 800f, 22f), "冲突时先在「枪体」隐藏方块；隐藏零件仍留列表并标 [隐]，可再点恢复。", 13, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
 
             // 中：零件列表
             Rect partPanel = new Rect(952f, 266f, 268f, 664f);
@@ -953,7 +1037,7 @@ namespace Emberline.Gunsmith
             }
             if (GUI.Button(new Rect(608f, 946f, 250f, 46f), tunerOnlyLaunch ? "返回主菜单  ESC" : "返回枪匠  ESC", secondaryStyle)) action = 3;
             UiKit.Label(new Rect(884f, 952f, 920f, 34f), string.IsNullOrEmpty(tuneStatus) ? "尚未修改。拖动滑块、直接在数字框输入 / 改颜色 / 编辑顶点后实时预览；点「保存并应用」写入 JSON。" : tuneStatus, 15, string.IsNullOrEmpty(tuneStatus) ? UiKit.Muted : UiKit.Accent, TextAnchor.MiddleLeft, false, false);
-            UiKit.Label(new Rect(96f, 1018f, 1728f, 24f), "1 / 2 / 3 换品类  ·  Q / E 或点方案名换款式  ·  数字框回车/失焦生效  ·  右栏可切「变换参数 / 顶点编辑」  ·  ← / → 或 A / D 旋转 15°  ·  空格 自动旋转  ·  保存同时写 Build/Windows/Tuning 与工程 Tuning", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
+            UiKit.Label(new Rect(96f, 1018f, 1728f, 24f), "1 / 2 / 3 换枪  ·  先选槽位再选配件  ·  数字框回车/失焦生效  ·  右栏可切「变换参数 / 顶点编辑」  ·  ← / → 或 A / D 旋转 15°  ·  空格 自动旋转  ·  保存同时写 Build/Windows/Tuning 与工程 Tuning", 14, UiKit.Muted, TextAnchor.MiddleLeft, false, false);
         }
 
         IEnumerator TunerSelfTestRoutine()
@@ -1035,6 +1119,91 @@ namespace Emberline.Gunsmith
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, "tuner_06_hidden_part.png"));
             yield return new WaitForEndOfFrame();
             yield return new WaitForSecondsRealtime(0.20f);
+
+            // 目录全覆盖：每把枪每个槽位的每个配件都要能构建模型、有锚点、游戏文本不带括号规格。
+            int countP = GunsmithCatalog.CountNewList(WeaponId.Pistol);
+            int countR = GunsmithCatalog.CountNewList(WeaponId.Rifle);
+            int countS = GunsmithCatalog.CountNewList(WeaponId.Shotgun);
+            int tested = 0, modelOk = 0, anchorOk = 0, effectTested = 0, effectOk = 0;
+            bool namesOk = true;
+            for (int i = 0; i < GunsmithCatalog.Mods.Length; i++)
+            {
+                GunModDef md = GunsmithCatalog.Mods[i];
+                if (md.Name.IndexOf('(') >= 0 || md.Name.IndexOf('（') >= 0 || md.Name.IndexOf(')') >= 0 || md.Name.IndexOf('）') >= 0) namesOk = false;
+                if (md.Summary.IndexOf('(') >= 0 || md.Summary.IndexOf('（') >= 0 || md.Summary.IndexOf(')') >= 0 || md.Summary.IndexOf('）') >= 0) namesOk = false;
+                if (md.EffectText.IndexOf('(') >= 0 || md.EffectText.IndexOf('（') >= 0 || md.EffectText.IndexOf(')') >= 0 || md.EffectText.IndexOf('）') >= 0) namesOk = false;
+            }
+            for (int w = 0; w < 3; w++)
+            {
+                selectedWeapon = w;
+                tuneAccessoryId = "";
+                EnsureSlotState();
+                ShowPreview(w);
+                yield return null;
+                GunSlotDef[] slots = GunsmithCatalog.SlotsFor((WeaponId)w);
+                for (int si = 0; si < slots.Length; si++)
+                {
+                    int[] mods = GunsmithCatalog.ModsForSlot(w, slots[si].Index);
+                    for (int mi = 0; mi < mods.Length; mi++)
+                    {
+                        GunModDef md = GunsmithCatalog.Mods[mods[mi]];
+                        Transform ar = GunsmithVisuals.BuildTunerAccessory(previewModel, w, md.Id, 0);
+                        tested++;
+                        bool hasModel = ar != null && ar.GetComponentsInChildren<Renderer>(true).Length > 0;
+                        bool hasAnchor = ar != null && ar.childCount > 0 && ar.GetChild(0).GetComponent<Renderer>() == null && !string.IsNullOrEmpty(ar.GetChild(0).name);
+                        if (hasModel) modelOk++;
+                        if (hasAnchor) anchorOk++;
+                        int effectWeapon = md.Weapon >= 0 ? md.Weapon : 0;
+                        WeaponDef effectDef = JsonUtility.FromJson<WeaponDef>(JsonUtility.ToJson(GunsmithService.GetBaseline(effectWeapon)));
+                        string beforeEffect = JsonUtility.ToJson(effectDef);
+                        GunsmithCatalog.ApplyMod(effectDef, md.Index);
+                        if (JsonUtility.ToJson(effectDef) != beforeEffect) effectOk++;
+                        effectTested++;
+                    }
+                }
+            }
+            Debug.Log("[GunsmithTunerSelftest] catalog pistol=" + countP + " rifle=" + countR + " shotgun=" + countS +
+                      " total=" + (countP + countR + countS) + " entries=" + tested + " models=" + modelOk + " anchors=" + anchorOk + " namesOk=" + namesOk +
+                      " effects=" + effectOk + "/" + effectTested +
+                      " legacyValid=" + GunsmithCatalog.IsValidModForSlot(4, 1, 2) +
+                      " crossGunRejected=" + !GunsmithCatalog.IsValidModForSlot(GunsmithCatalog.FindModIndex(WeaponId.Pistol, "pistol_slide_long"), 1, 5));
+
+            // 加长套筒单独预览：枪口挂点前移。
+            selectedWeapon = 0;
+            tuneAccessoryId = "";
+            ShowPreview(0);
+            yield return null;
+            float baseMuzzleZ = previewModel.muzzle.localPosition.z;
+            GunsmithVisuals.BuildTunerAccessory(previewModel, 0, "pistol_slide_long", 0);
+            float longMuzzleZ = previewModel.muzzle.localPosition.z;
+            Debug.Log("[GunsmithTunerSelftest] slideLong muzzleShifted=" + (longMuzzleZ > baseMuzzleZ + 0.05f) + " deltaZ=" + Number(longMuzzleZ - baseMuzzleZ, "0.###"));
+            ShowPreview(0);
+            yield return null;
+
+            // 代表性新配件截图（人工检查造型/挂点用）。
+            int[] galleryGun = { 0, 0, 0, 0, 1, 1, 1, 2, 2 };
+            string[] galleryIds =
+            {
+                "pistol_suppressor_heavy", "pistol_grip_comp", "pistol_sight_reddot", "pistol_under_light",
+                "rifle_scope", "rifle_foregrip_v", "rifle_side_light",
+                "shotgun_choke", "shotgun_bullpup"
+            };
+            for (int gi = 0; gi < galleryIds.Length; gi++)
+            {
+                selectedWeapon = galleryGun[gi];
+                tuneTargetSlot = GunsmithCatalog.SlotOfMod((WeaponId)selectedWeapon, galleryIds[gi]);
+                tuneAccessoryId = galleryIds[gi];
+                ShowPreview(selectedWeapon);
+                yield return null;
+                yield return new WaitForSecondsRealtime(0.18f);
+                ScreenCapture.CaptureScreenshot(Path.Combine(dir, "tuner_new_" + (gi + 1).ToString("00") + "_" + galleryIds[gi] + ".png"));
+                yield return new WaitForEndOfFrame();
+                yield return new WaitForSecondsRealtime(0.10f);
+            }
+            selectedWeapon = 0;
+            tuneAccessoryId = "";
+            ShowPreview(0);
+            yield return null;
 
             // Save -> reload -> compare roundtrip, then restore the user's tuning file byte-for-byte.
             string[] paths = GunModelTuning.KnownPaths();
@@ -1247,7 +1416,7 @@ namespace Emberline.Gunsmith
             yield return new WaitForSecondsRealtime(0.15f);
 
             selectedWeapon = 1;
-            int[] before = new int[GunsmithService.SlotCount];
+            int[] before = new int[GunsmithService.MaxSlots];
             for (int s = 0; s < before.Length; s++) before[s] = GunsmithService.GetSelection(1, s);
             int[] testMods = { 0, 2, 4 }; // 补偿器 / 扩容弹匣 / 稳定枪托
 
@@ -1271,6 +1440,44 @@ namespace Emberline.Gunsmith
             Debug.Log("[GunsmithSelftest] restored rifle mag=" + WeaponDefs.Get(WeaponId.Rifle).MagSize + " aim=" + Number(WeaponDefs.Get(WeaponId.Rifle).AimTime, "0.###") + " pass=" + (WeaponDefs.Get(WeaponId.Rifle).MagSize == baseDef.MagSize));
             yield return new WaitForSecondsRealtime(0.15f);
 
+            // 按枪目录数量（用户清单 18 / 26 / 20，合计 64）+ 加长套筒带动枪口/下挂挂点。
+            int countP = GunsmithCatalog.CountNewList(WeaponId.Pistol);
+            int countR = GunsmithCatalog.CountNewList(WeaponId.Rifle);
+            int countS = GunsmithCatalog.CountNewList(WeaponId.Shotgun);
+            Debug.Log("[GunsmithSelftest] catalog pistol=" + countP + " rifle=" + countR + " shotgun=" + countS +
+                      " total=" + (countP + countR + countS) + " variants=" + GunsmithModelLibrary.VariantsPerGun);
+            selectedWeapon = 0;
+            int[] pistolBefore = new int[GunsmithService.MaxSlots];
+            for (int s = 0; s < pistolBefore.Length; s++) pistolBefore[s] = GunsmithService.GetSelection(0, s);
+            GunsmithService.ClearWeapon(0, false);
+            int underIdx = GunsmithCatalog.FindModIndex(WeaponId.Pistol, "pistol_under_light");
+            int slideIdx = GunsmithCatalog.FindModIndex(WeaponId.Pistol, "pistol_slide_long");
+            int compIdx = GunsmithCatalog.FindModIndex(WeaponId.Pistol, "compensator");
+            GunsmithService.SetMod(0, GunsmithCatalog.Mods[underIdx].Slot, underIdx, false);
+            ShowPreview(0);
+            yield return null;
+            float baseMuzzleZ = previewModel.muzzle.localPosition.z;
+            Transform underBaseRoot = previewModel.root.Find(GunsmithVisuals.AttachRootName + "/" + GunsmithVisuals.ModRootPrefix + "pistol_under_light");
+            float baseUnderZ = underBaseRoot != null && underBaseRoot.childCount > 0 ? underBaseRoot.GetChild(0).localPosition.z : float.NaN;
+            GunsmithService.SetMod(0, GunsmithCatalog.Mods[slideIdx].Slot, slideIdx, false);
+            GunsmithService.SetMod(0, GunsmithCatalog.Mods[compIdx].Slot, compIdx, false);
+            ShowPreview(0);
+            yield return null;
+            float slideMuzzleZ = previewModel.muzzle.localPosition.z;
+            Transform underSlideRoot = previewModel.root.Find(GunsmithVisuals.AttachRootName + "/" + GunsmithVisuals.ModRootPrefix + "pistol_under_light");
+            float slideUnderZ = underSlideRoot != null && underSlideRoot.childCount > 0 ? underSlideRoot.GetChild(0).localPosition.z : float.NaN;
+            Transform compRoot = previewModel.root.Find(GunsmithVisuals.AttachRootName + "/" + GunsmithVisuals.ModRootPrefix + "compensator");
+            bool compAtMuzzle = compRoot != null && compRoot.childCount > 0 && Mathf.Abs(compRoot.GetChild(0).localPosition.z - slideMuzzleZ) < 1e-4f;
+            bool slideMuzzleShifted = slideMuzzleZ > baseMuzzleZ + 0.05f;
+            bool underFollows = !float.IsNaN(baseUnderZ) && !float.IsNaN(slideUnderZ) && slideUnderZ > baseUnderZ + 0.05f;
+            Debug.Log("[GunsmithSelftest] slideLong muzzle=" + slideMuzzleShifted + " underFollows=" + underFollows + " muzzleAccessoryFollows=" + compAtMuzzle +
+                      " deltaZ=" + Number(slideMuzzleZ - baseMuzzleZ, "0.###"));
+            for (int s = 0; s < pistolBefore.Length; s++)
+                GunsmithService.SetMod(0, s, pistolBefore[s], false);
+            selectedWeapon = 1;
+            ShowPreview(1);
+            yield return null;
+
             // 来回切三把枪，验证旧预览模型确实被销毁、不会叠成多把枪。
             for (int w = 0; w < 3; w++)
             {
@@ -1293,10 +1500,10 @@ namespace Emberline.Gunsmith
             ShowPreview(1);
 
             // 候选模型评审：清空预览用的配件（persist:false，不改用户存档），
-            // 三把枪 × 9 个方案各拍一张；再把配件/模型选择恢复到用户原状。
-            int[,] savedMods = new int[GunsmithService.WeaponCount, GunsmithService.SlotCount];
+            // 三把枪 × 唯一 01 方案各拍一张；再把配件/模型选择恢复到用户原状。
+            int[,] savedMods = new int[GunsmithService.WeaponCount, GunsmithService.MaxSlots];
             for (int w = 0; w < GunsmithService.WeaponCount; w++)
-                for (int s = 0; s < GunsmithService.SlotCount; s++)
+                for (int s = 0; s < GunsmithService.MaxSlots; s++)
                     savedMods[w, s] = GunsmithService.GetSelection(w, s);
             int[] savedVariants = new int[GunsmithService.WeaponCount];
             for (int w = 0; w < GunsmithService.WeaponCount; w++) savedVariants[w] = modelVariant[w];
@@ -1319,7 +1526,7 @@ namespace Emberline.Gunsmith
             }
 
             for (int w = 0; w < GunsmithService.WeaponCount; w++)
-                for (int s = 0; s < GunsmithService.SlotCount; s++)
+                for (int s = 0; s < GunsmithService.MaxSlots; s++)
                     GunsmithService.SetMod(w, s, savedMods[w, s], false);
             for (int w = 0; w < GunsmithService.WeaponCount; w++) modelVariant[w] = savedVariants[w];
             selectedWeapon = 1;

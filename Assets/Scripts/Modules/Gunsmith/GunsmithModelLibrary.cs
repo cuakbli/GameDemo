@@ -10,7 +10,8 @@ namespace Emberline.Gunsmith
     /// </summary>
     public static class GunsmithModelLibrary
     {
-        public const int VariantsPerGun = 9;
+        /// <summary>12-29：02–09 共 24 个废案停用；只保留每把枪的 01 款（用户 JSON 里的旧键不动）。</summary>
+        public const int VariantsPerGun = 1;
         public const string RootPrefix = "Weapon_";
 
         public static readonly string[][] Names =
@@ -957,7 +958,7 @@ namespace Emberline.Gunsmith
 
         /// <summary>
         /// 12-20 微调平台的基线集合：第三轮手枪；第一轮步枪 / 霰弹枪（保留后倾握把修正）。
-        /// 平台只在这 27 个基型上叠加 GunsmithModelTuning 的外部覆盖参数；正常对局枪模仍不受影响。
+        /// 12-29 起每把枪只保留 01 款（v=0）；旧轮次函数保留作历史参考，不再有可选入口。
         /// </summary>
         static WeaponRig BuildRound4(WeaponId id, int v, Transform parent)
         {

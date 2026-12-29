@@ -32,7 +32,7 @@ namespace Emberline.Gunsmith
     public class GunModelTuneFile
     {
         public int schema = 1;
-        public string note = "Emberline 枪械微调平台：pos 为位置偏移（米），rot 为旋转增量（度），scale 为倍率，color 为 #RRGGBB；vertexEdit=true 时 verts 为 8 个顶点（局部网格坐标，Cube 默认 ±0.5，可用平台按厘米编辑）；hidden=true 时隐藏/删除该方块。枪械调参键如 pistol_r3_01，配件调参键为 <枪械键>_acc_<配件id>（如 pistol_r3_01_acc_compensator）。枪匠/微调预览与实战选定的三把 01 款都会读取本文件；其它候选只在预览使用。空值/未出现的 id 使用默认模型。";
+        public string note = "Emberline 枪械微调平台：pos 为位置偏移（米），rot 为旋转增量（度），scale 为倍率，color 为 #RRGGBB；vertexEdit=true 时 verts 为 8 个顶点（局部网格坐标，Cube 默认 ±0.5，可用平台按厘米编辑）；hidden=true 时隐藏/删除该方块。枪械调参键如 pistol_r3_01，配件调参键为 <枪械键>_acc_<配件id>（如 pistol_r3_01_acc_compensator）。枪匠/微调预览与实战的三把 01 款都会读取本文件；02–09 已停用，旧键保留不删。空值/未出现的 id 使用默认模型。";
         public GunModelTune[] models = new GunModelTune[0];
     }
 
@@ -44,7 +44,7 @@ namespace Emberline.Gunsmith
     public static class GunModelTuning
     {
         public const string FileName = "gunsmith_model_tuning.json";
-        public const string Note = "Emberline 枪械微调平台：pos 为位置偏移（米），rot 为旋转增量（度），scale 为倍率，color 为 #RRGGBB；vertexEdit=true 时 verts 为 8 个顶点（局部网格坐标，Cube 默认 ±0.5，可用平台按厘米编辑）；hidden=true 时隐藏/删除该方块。枪械调参键如 pistol_r3_01，配件调参键为 <枪械键>_acc_<配件id>（如 pistol_r3_01_acc_compensator）。枪匠/微调预览与实战选定的三把 01 款都会读取本文件；其它候选只在预览使用。空值/未出现的 id 使用默认模型。";
+        public const string Note = "Emberline 枪械微调平台：pos 为位置偏移（米），rot 为旋转增量（度），scale 为倍率，color 为 #RRGGBB；vertexEdit=true 时 verts 为 8 个顶点（局部网格坐标，Cube 默认 ±0.5，可用平台按厘米编辑）；hidden=true 时隐藏/删除该方块。枪械调参键如 pistol_r3_01，配件调参键为 <枪械键>_acc_<配件id>（如 pistol_r3_01_acc_compensator）。枪匠/微调预览与实战的三把 01 款都会读取本文件；02–09 已停用，旧键保留不删。空值/未出现的 id 使用默认模型。";
 
         static readonly int[] BoxTris =
         {
@@ -106,13 +106,74 @@ namespace Emberline.Gunsmith
             {"gm_ext_shell_carrier","霰弹弹托"},{"gm_ext_shell_0","霰弹1"},{"gm_ext_shell_1","霰弹2"},{"gm_ext_shell_2","霰弹3"},{"gm_ext_shell_3","霰弹4"},{"gm_ext_mag_body","扩容弹匣体"},{"gm_ext_mag_band","扩容弹匣带"},
             {"gm_speed_left","快拔套左片"},{"gm_speed_right","快拔套右片"},{"gm_speed_front","快拔套前片"},
             {"gm_stab_pistol_brace","手枪后托支架"},{"gm_stab_pistol_pad","手枪后托垫"},{"gm_stab_butt","长枪后托体"},{"gm_stab_butt_pad","后托缓冲垫"},{"gm_stab_cheek","贴腮板"},
-            {"gm_breacher_guard","冲击护木块"},{"gm_breacher_stripe","冲击护木条"}
+            {"gm_breacher_guard","冲击护木块"},{"gm_breacher_stripe","冲击护木条"},
+            // 新配件锚点（12-29）
+            {"MuzzleSuppressorAnchor","普通消音器底座"},{"MuzzleSuppressorHeavyAnchor","加强消音器底座"},{"ShotgunChokeAnchor","霰弹收束器底座"},
+            {"MagazineBasepadAnchor","加长底板底座"},{"MagazineLongAnchor","加长弹匣底座"},{"MagazineShortAnchor","短弹匣底座"},{"MagazinePolymerAnchor","塑料弹匣底座"},
+            {"PistolGripAnchor","手枪握把底座"},{"PistolFiberSightAnchor","光纤机瞄底座"},
+            {"PistolRedDotAnchor","手枪红点镜底座"},{"RifleRedDotAnchor","步枪红点镜底座"},{"RifleHoloAnchor","步枪全息镜底座"},{"RifleScopeAnchor","步枪瞄准镜底座"},{"RiflePrismAnchor","步枪棱镜底座"},
+            {"ShotgunRedDotAnchor","霰弹红点镜底座"},{"ShotgunHoloAnchor","霰弹全息镜底座"},{"ShotgunScopeAnchor","霰弹瞄准镜底座"},{"ShotgunPrismAnchor","霰弹棱镜底座"},
+            {"SlideWindowAnchor","套筒开窗底座"},{"SlideHandleAnchor","套筒拉柄底座"},{"SlideLongAnchor","加长套筒底座"},
+            {"StockButtpadAnchor","枪托垫片底座"},{"StockFoldingAnchor","折叠枪托底座"},{"StockTelescopicAnchor","伸缩枪托底座"},{"StockBullpupAnchor","无托底座"},{"StockSkeletonAnchor","镂空枪托底座"},
+            {"SideLightAnchor","侧挂手电底座"},{"SideLaserAnchor","侧挂激光底座"},{"SideLightLaserAnchor","侧挂灯+激光底座"},
+            {"UnderLightAnchor","下挂手电底座"},{"UnderLaserAnchor","下挂激光底座"},{"UnderLightLaserAnchor","下挂灯+激光底座"},
+            {"HandstopAnchor","阻手器底座"},{"ForegripVerticalAnchor","垂直握把底座"},{"ForegripShortAnchor","垂直短握把底座"},{"ForegripAngledAnchor","斜角握把底座"},{"ForegripErgoAnchor","人体工程握把底座"},{"BayonetAnchor","刺刀底座"},
+            // 新配件零件
+            {"gm_supp_body","普通消音器筒身"},{"gm_supp_collar","普通消音器卡环"},{"gm_supp_band1","普通消音器识别环"},{"gm_supp_cap","普通消音器端盖"},
+            {"gm_supph_body","加强消音器方筒"},{"gm_supph_collar","加强消音器卡环"},{"gm_supph_cap","加强消音器端盖"},
+            {"gm_choke_body","收束器主体"},{"gm_choke_ring","收束器识别环"},{"gm_choke_port_top","收束器上泄气口"},{"gm_choke_port_bottom","收束器下泄气口"},
+            {"gm_basepad_plate","加长底板"},{"gm_basepad_rib","加长底板防滑条"},{"gm_basepad_grip","加长底板握持块"},
+            {"gm_longmag_body","加长弹匣体"},{"gm_longmag_band","加长弹匣带"},{"gm_longmag_cap","加长弹匣底盖"},
+            {"gm_shortmag_body","短弹匣体"},{"gm_shortmag_band","短弹匣束带"},{"gm_shortmag_cap","短弹匣底盖"},
+            {"gm_polymag_body","塑料弹匣体"},{"gm_polymag_cap","塑料弹匣底盖"},
+            {"gm_grip_wood_core","木制握把主体"},{"gm_grip_wood_band_top","木握把上箍"},{"gm_grip_wood_band_mid","木握把中箍"},{"gm_grip_wood_medal","木握把徽章"},{"gm_grip_wood_panel_l","木握把左护片"},{"gm_grip_wood_panel_r","木握把右护片"},
+            {"gm_grip_poly_core","塑料握把主体"},{"gm_grip_poly_front","塑料握把前护面"},{"gm_grip_poly_back","塑料握把后护面"},
+            {"gm_grip_comp_core","竞技握把主体"},{"gm_grip_comp_beavertail","竞技握把护尾"},{"gm_grip_comp_accent_l","竞技握把左饰条"},{"gm_grip_comp_accent_r","竞技握把右饰条"},{"gm_grip_comp_base","竞技握把底托"},
+            {"gm_fiber_front_post","光纤前准星"},{"gm_fiber_front_dot","光纤前点"},{"gm_fiber_rear_base","光纤照门座"},{"gm_fiber_rear_dot_l","光纤左照门点"},{"gm_fiber_rear_dot_r","光纤右照门点"},
+            {"gm_reddot_base","红点镜底座"},{"gm_reddot_body","红点镜壳"},{"gm_reddot_lens","红点镜片"},{"gm_reddot_hood","红点镜护罩"},{"gm_reddot_dial","红点镜旋钮"},
+            {"gm_holo_base","全息镜底座"},{"gm_holo_body","全息镜壳"},{"gm_holo_lens","全息镜片"},{"gm_holo_hood","全息左护框"},{"gm_holo_hood_r","全息右护框"},{"gm_holo_ring","全息分划环"},
+            {"gm_scope_base","瞄准镜底座"},{"gm_scope_ring_a","瞄准镜后环"},{"gm_scope_ring_b","瞄准镜前环"},{"gm_scope_tube","瞄准镜筒身"},{"gm_scope_bell","瞄准镜物镜罩"},{"gm_scope_lens","瞄准镜镜头"},{"gm_scope_turret","瞄准镜旋钮"},{"gm_scope_accent","瞄准镜识别环"},
+            {"gm_prism_base","棱镜底座"},{"gm_prism_body","棱镜镜壳"},{"gm_prism_tube","棱镜筒身"},{"gm_prism_lens","棱镜镜片"},{"gm_prism_ridge","棱镜顶脊"},{"gm_prism_knob","棱镜旋钮"},
+            {"gm_slidewin_side_l","套筒开窗左护条"},{"gm_slidewin_side_r","套筒开窗右护条"},
+            {"gm_slidehandle_base","套筒拉柄座"},{"gm_slidehandle_knob","套筒拉柄"},{"gm_slidehandle_cap","套筒拉柄端帽"},{"gm_slidehandle_serration","套筒拉柄防滑纹"},
+            {"gm_slidelong_sleeve","加长套筒套筒体"},{"gm_slidelong_top","加长套筒顶板"},{"gm_slidelong_cut_l","加长套筒左开窗"},{"gm_slidelong_cut_r","加长套筒右开窗"},{"gm_slidelong_rib","加长套筒肋条"},{"gm_slidelong_muzzle_sleeve","加长套筒前端套"},
+            {"gm_buttpad_core","枪托垫片主体"},{"gm_buttpad_ridge","枪托垫片缓冲棱"},{"gm_buttpad_soft","枪托垫片软垫"},
+            {"gm_fold_hinge","折叠铰链"},{"gm_fold_pin","折叠销轴"},{"gm_fold_top","折叠托上梁"},{"gm_fold_bottom","折叠托下梁"},{"gm_fold_brace","折叠托斜撑"},{"gm_fold_pad","折叠托垫"},
+            {"gm_tel_mount","伸缩托座"},{"gm_tel_tube","伸缩托管"},{"gm_tel_rod","伸缩托杆"},{"gm_tel_cheek","伸缩托贴腮"},{"gm_tel_pad","伸缩托垫"},
+            {"gm_bull_body","无托枪身"},{"gm_bull_cheek","无托贴腮"},{"gm_bull_pad","无托托垫"},{"gm_bull_accent","无托饰条"},{"gm_bull_vent","无托散热槽"},
+            {"gm_skel_top","镂空托上梁"},{"gm_skel_bottom","镂空托下梁"},{"gm_skel_rear","镂空托尾框"},{"gm_skel_diag","镂空托斜撑"},{"gm_skel_pad","镂空托垫"},
+            {"gm_sidelight_mount","侧挂手电座"},{"gm_sidelight_body","侧挂手电筒身"},{"gm_sidelight_lens","侧挂手电镜片"},{"gm_sidelight_ring","侧挂手电识别环"},{"gm_sidelight_cap","侧挂手电尾盖"},
+            {"gm_sidelaser_mount","侧挂激光座"},{"gm_sidelaser_body","侧挂激光壳体"},{"gm_sidelaser_emitter","侧挂激光发射口"},{"gm_sidelaser_beam","侧挂激光束"},{"gm_sidelaser_switch","侧挂激光开关"},
+            {"gm_sidell_mount","侧挂灯+激光座"},{"gm_sidell_body","侧挂灯+激光壳体"},{"gm_sidell_lamp","侧挂灯镜头"},{"gm_sidell_laser","侧挂激光发射口"},{"gm_sidell_beam","侧挂激光束"},{"gm_sidell_accent","侧挂灯+激光饰条"},
+            {"gm_underlight_mount","下挂手电座"},{"gm_underlight_body","下挂手电筒身"},{"gm_underlight_lens","下挂手电镜片"},{"gm_underlight_rail","下挂手电导轨"},
+            {"gm_underlaser_mount","下挂激光座"},{"gm_underlaser_body","下挂激光壳体"},{"gm_underlaser_emitter","下挂激光发射口"},{"gm_underlaser_beam","下挂激光束"},{"gm_underlaser_switch","下挂激光开关"},
+            {"gm_underll_mount","下挂灯+激光座"},{"gm_underll_body","下挂灯+激光壳体"},{"gm_underll_lamp","下挂灯镜头"},{"gm_underll_laser","下挂激光发射口"},{"gm_underll_beam","下挂激光束"},{"gm_underll_accent","下挂灯+激光饰条"},
+            {"gm_handstop_rail","阻手器导轨"},{"gm_handstop_block","阻手器块"},{"gm_handstop_stripe","阻手器饰条"},
+            {"gm_fgv_rail","垂直握把导轨"},{"gm_fgv_grip","垂直握把体"},{"gm_fgv_band","垂直握把束带"},{"gm_fgv_cap","垂直握把底盖"},
+            {"gm_fgs_rail","垂直短握把导轨"},{"gm_fgs_grip","垂直短握把体"},{"gm_fgs_band","垂直短握把束带"},
+            {"gm_fga_rail","斜角握把导轨"},{"gm_fga_grip","斜角握把体"},{"gm_fga_band","斜角握把束带"},
+            {"gm_fge_rail","人体工程握把导轨"},{"gm_fge_upper","人体工程握把上体"},{"gm_fge_lower","人体工程握把下体"},{"gm_fge_accent_l","人体工程握把左饰条"},{"gm_fge_accent_r","人体工程握把右饰条"},{"gm_fge_thumb","人体工程握把拇指托"},
+            {"gm_bayonet_mount","刺刀座"},{"gm_bayonet_guard","刺刀护手"},{"gm_bayonet_blade","刺刀刀身"},{"gm_bayonet_fullering","刺刀血槽"},{"gm_bayonet_tip","刺刀刀尖"}
         };
 
         public static string ChinesePartName(string name)
         {
             if (string.IsNullOrEmpty(name)) return "";
-            return PartChinese.TryGetValue(name, out string cn) ? cn : name;
+            if (PartChinese.TryGetValue(name, out string cn)) return cn;
+            // 带序号的重复零件（散热肋/防滑纹等）用前缀兜底，避免列表里只显示英文。
+            string suffix = name.Length > 0 && char.IsDigit(name[name.Length - 1]) ? name.Substring(name.Length - 1) : "";
+            if (name.StartsWith("gm_supph_rib_top")) return "加强消音器上散热肋" + suffix;
+            if (name.StartsWith("gm_supph_rib_side_l")) return "加强消音器左散热肋" + suffix;
+            if (name.StartsWith("gm_supph_rib_side")) return "加强消音器右散热肋" + suffix;
+            if (name.StartsWith("gm_polymag_rib")) return "塑料弹匣加强肋" + suffix;
+            if (name.StartsWith("gm_grip_poly_stipple_l")) return "塑料握把左防滑纹" + suffix;
+            if (name.StartsWith("gm_grip_poly_stipple_r")) return "塑料握把右防滑纹" + suffix;
+            if (name.StartsWith("gm_grip_comp_rib")) return "竞技握把防滑棱" + suffix;
+            if (name.StartsWith("gm_slidewin_dark")) return "套筒开窗孔" + suffix;
+            if (name.StartsWith("gm_slidewin_rim_top")) return "套筒开窗上沿" + suffix;
+            if (name.StartsWith("gm_slidewin_rim_bottom")) return "套筒开窗下沿" + suffix;
+            if (name.StartsWith("gm_tel_notch")) return "伸缩托调节齿" + suffix;
+            return name;
         }
 
         static List<GunModelTune> models;

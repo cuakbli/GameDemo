@@ -12,19 +12,20 @@ namespace Emberline.Gunsmith
     public static class GunsmithService
     {
         public const int WeaponCount = 3;
-        public const int SlotCount = 3;
+        /// <summary>所有枪共用同一个最大槽位下标空间；每把枪实际有哪些槽看 GunsmithCatalog.SlotsFor。</summary>
+        public const int MaxSlots = GunsmithCatalog.MaxSlotCount;
         public const string PrefPrefix = "EmberlineGunsmith_v1_";
 
         static bool initialized;
         static WeaponDef[] baseline;
-        static readonly int[,] selection = new int[WeaponCount, SlotCount];
+        static readonly int[,] selection = new int[WeaponCount, MaxSlots];
 
         public static bool Initialized { get { return initialized; } }
 
         static void ResetSelection()
         {
             for (int w = 0; w < WeaponCount; w++)
-                for (int s = 0; s < SlotCount; s++)
+                for (int s = 0; s < MaxSlots; s++)
                     selection[w, s] = -1;
         }
 
@@ -46,10 +47,11 @@ namespace Emberline.Gunsmith
             ResetSelection();
             for (int w = 0; w < WeaponCount; w++)
             {
-                for (int s = 0; s < SlotCount; s++)
+                for (int s = 0; s < MaxSlots; s++)
                 {
                     int mod = PlayerPrefs.GetInt(PrefKey(w, s), -1);
-                    selection[w, s] = IsValidModForSlot(mod, s) ? mod : -1;
+                    // 旧槽 0/1/2 的键和值未变：旧 6 件仍是 Mods[0..5]，因此旧存档直接可用。
+                    selection[w, s] = IsValidModForSlot(mod, w, s) ? mod : -1;
                 }
             }
             ApplyAll(true);
@@ -67,15 +69,25 @@ namespace Emberline.Gunsmith
             return PrefPrefix + weapon + "_" + slot;
         }
 
-        static bool IsValidModForSlot(int modIndex, int slot)
+        static bool IsValidModForSlot(int modIndex, int weapon, int slot)
         {
-            return modIndex >= 0 && modIndex < GunsmithCatalog.Mods.Length && GunsmithCatalog.Mods[modIndex].Slot == slot;
+            return GunsmithCatalog.IsValidModForSlot(modIndex, weapon, slot);
         }
 
         public static int GetSelection(int weapon, int slot)
         {
-            if (weapon < 0 || weapon >= WeaponCount || slot < 0 || slot >= SlotCount) return -1;
+            if (weapon < 0 || weapon >= WeaponCount || slot < 0 || slot >= MaxSlots) return -1;
             return selection[weapon, slot];
+        }
+
+        /// <summary>按配件 Id 取当前选择（不存在/未安装返回 -1），供自测/UI 做稳定查找。</summary>
+        public static int GetSelectionByModId(int weapon, string modId)
+        {
+            if (weapon < 0 || weapon >= WeaponCount) return -1;
+            int modIndex = GunsmithCatalog.FindModIndex((WeaponId)weapon, modId);
+            if (modIndex < 0) return -1;
+            int slot = GunsmithCatalog.Mods[modIndex].Slot;
+            return selection[weapon, slot] == modIndex ? modIndex : -1;
         }
 
         public static WeaponDef GetBaseline(int weapon)
@@ -88,8 +100,8 @@ namespace Emberline.Gunsmith
         public static void SetMod(int weapon, int slot, int modIndex, bool persist = true)
         {
             if (!initialized) Initialize();
-            if (weapon < 0 || weapon >= WeaponCount || slot < 0 || slot >= SlotCount) return;
-            if (modIndex >= 0 && !IsValidModForSlot(modIndex, slot)) return;
+            if (weapon < 0 || weapon >= WeaponCount || slot < 0 || slot >= MaxSlots) return;
+            if (modIndex >= 0 && !IsValidModForSlot(modIndex, weapon, slot)) return;
 
             selection[weapon, slot] = modIndex;
             if (persist)
@@ -104,7 +116,7 @@ namespace Emberline.Gunsmith
         {
             if (!initialized) Initialize();
             if (weapon < 0 || weapon >= WeaponCount) return;
-            for (int s = 0; s < SlotCount; s++)
+            for (int s = 0; s < MaxSlots; s++)
             {
                 selection[weapon, s] = -1;
                 if (persist) PlayerPrefs.SetInt(PrefKey(weapon, s), -1);
@@ -121,10 +133,10 @@ namespace Emberline.Gunsmith
             for (int w = 0; w < WeaponCount; w++)
             {
                 WeaponDef next = CloneDef(baseline[w]);
-                for (int s = 0; s < SlotCount; s++)
+                for (int s = 0; s < MaxSlots; s++)
                 {
                     int mod = selection[w, s];
-                    if (IsValidModForSlot(mod, s)) GunsmithCatalog.ApplyMod(next, mod);
+                    if (IsValidModForSlot(mod, w, s)) GunsmithCatalog.ApplyMod(next, mod);
                 }
                 // 写回同一个对象：WeaponController.defs 持有 WeaponDefs.All 的引用。
                 JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(next), live[w]);
